@@ -131,7 +131,11 @@ window.Gate = (function () {
         '<div class="note" id="gateNote">كل الصفحات في برنامج واحد. بياناتك بتتحفظ على جهازك.</div>' +
       '</div></div>'
     );
-    if (window.__lammaOAuthError) { oauthErr = window.__lammaOAuthError; window.__lammaOAuthError = null; }
+    if (window.__lammaOAuthError) {
+      oauthErr = window.__lammaOAuthError;
+      window.__lammaOAuthError = null;
+      gateTab = 'login';   // الرسالة بتخص الدخول، فنعرض تبويب الدخول
+    }
     if (oauthErr) {
       var note = U.$('#gateNote');
       if (note) { note.innerHTML = '<b style="color:var(--bad)">' + U.esc(oauthErr) + '</b>'; }
