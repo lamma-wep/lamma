@@ -55,8 +55,12 @@
   });
 
   function boot() {
-    // جلسة محفوظة لكن منتهية؟ بنرجّع للدخول بهدوء من غير رسالة خطأ
-    if (window.SB && SB.oauthFinish) SB.oauthFinish();
+    // رجوع من جوجل/فيسبوك: بنقرا النتيجة هنا قبل أي حاجة، لأن الدالة بتشيل
+    // الباراميترات من العنوان — لو رمينا النتيجة، الشاشة بتفضل ساكتة.
+    var oauthRes = null;
+    try { oauthRes = (window.SB && SB.oauthFinish) ? SB.oauthFinish() : null; } catch (e) {}
+    if (oauthRes && oauthRes.error) window.__lammaOAuthError = oauthRes.error;
+    else if (oauthRes) window.__lammaJustAuthed = true;
     var hasSession = !!(window.SB && SB.session && SB.session());
     var ready = (hasSession && SB.refresh) ? SB.refresh().catch(function () { return null; }) : Promise.resolve(null);
     ready.then(function () {
