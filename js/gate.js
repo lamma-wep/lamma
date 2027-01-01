@@ -74,7 +74,7 @@ window.Gate = (function () {
               '<div class="field"><label>رقم الموبايل</label><input class="input" id="gPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
               '<div class="field"><label>كلمة السر</label><input class="input" id="gPass" type="password" placeholder="٦ حروف على الأقل" autocomplete="new-password"></div>' +
               '<div class="field"><label>المحافظة</label><select class="select" id="gGov">' +
-                ['سوهاج', 'أسيوط', 'المنيا', 'قنا', 'الأقصر', 'الجيزة', 'القاهرة'].map(function (g) {
+                ['سوهاج'].map(function (g) {
                   return '<option>' + g + '</option>';
                 }).join('') + '</select></div>' +
               '<button class="btn btn-brand btn-block" data-act="gateCreate">إنشاء الحساب والدخول</button>' +
@@ -336,7 +336,7 @@ window.Gate = (function () {
     var u = (window.SB && SB.user && SB.user()) || {};
     var meta = u.user_metadata || {};
     var nm = prof.name || meta.full_name || meta.name || '';
-    var govs = ['سوهاج', 'أسيوط', 'المنيا', 'قنا', 'الأقصر', 'الجيزة', 'القاهرة'];
+    var govs = ['سوهاج'];
     var sel = prof.governorate || 'سوهاج';
     document.body.setAttribute('data-surface', 'gate');
     U.mount(
@@ -429,7 +429,7 @@ window.Gate = (function () {
         '<div class="field"><label>الاسم</label><input class="input" id="gateName" value="' + U.esc(p.name || '') + '" placeholder="اسمك"></div>' +
         '<div class="field"><label>الموبايل</label><input class="input" id="gatePhone" value="' + U.esc(p.phone || '') + '" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
         '<div class="field"><label>المحافظة</label><select class="select" id="gateGov">' +
-          ['سوهاج', 'أسيوط', 'المنيا', 'قنا', 'الأقصر', 'الجيزة', 'القاهرة'].map(function (g) {
+          ['سوهاج'].map(function (g) {
             return '<option ' + ((p.governorate || 'سوهاج') === g ? 'selected' : '') + '>' + g + '</option>';
           }).join('') + '</select></div>' +
         '<div class="field"><label>العنوان</label><input class="input" id="gateAddr" value="' + U.esc(p.address || '') + '" placeholder="الشارع، المنطقة، علامة مميزة"></div>';
