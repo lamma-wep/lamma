@@ -99,7 +99,7 @@ window.Gate = (function () {
             '<b>المناديب</b><span>الطلبات المتاحة والتوصيل والحساب الأسبوعي</span>' +
           '</button>' +
         '</div>' +
-        '<div class="note" id="gateNote">كل الصفحات في برنامج واحد. البيانات بتتحفظ على الجهاز وبتتزامن مع سوبابيز تلقائي.</div>' +
+        '<div class="note" id="gateNote">كل الصفحات في برنامج واحد. بياناتك بتتحفظ على جهازك.</div>' +
       '</div></div>'
     );
     U.delegate(U.$('#app'), 'click', function (el) {
@@ -284,7 +284,7 @@ window.Gate = (function () {
     var body =
       '<h3 style="margin:0 0 4px;font-size:17px">' + (isR ? 'دخول إدارة المطعم' : isD ? 'دخول مندوب' : 'دخول العميل') + '</h3>' +
       '<p class="small muted" style="margin:0 0 14px">' +
-        (isR ? 'كود الموظف بيحدد الصلاحيات. هنا تجريبي — أي كود بيدخل.' : isD ? 'اختار اسمك من المناديب.' : 'اكتب اسمك ورقمك عشان طلباتك تتحفظ.') +
+        (isR ? 'كود الموظف بيحدد الصلاحيات.' : isD ? 'اختار اسمك من المناديب.' : 'اكتب اسمك ورقمك عشان طلباتك تتحفظ.') +
       '</p>';
 
     if (isR) {
@@ -319,7 +319,7 @@ window.Gate = (function () {
         '<button class="btn btn-brand grow" id="gateGo">دخول</button>' +
         '<button class="btn btn-ghost" data-close>رجوع</button>' +
       '</div>' +
-      '<p class="tiny muted" style="margin:12px 0 0">الدخول التجريبي شغال على الجهاز. الحساب الحقيقي وكلمة السر وصلاحيات كل موظف بيتفعّلوا مع سوبابيز.</p>';
+      '';
 
     U.modal(body, {
       wide: true,

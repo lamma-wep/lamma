@@ -160,11 +160,19 @@ window.U = (function () {
       if (meta) meta.setAttribute('content', mode === 'dark' ? '#101010' : '#fd591d');
     },
     set: function (mode) {
-      try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
+      try {
+        if (mode === 'auto') localStorage.removeItem(THEME_KEY);
+        else localStorage.setItem(THEME_KEY, mode);
+      } catch (e) {}
       theme.apply(mode);
       document.dispatchEvent(new CustomEvent('themechange', { detail: mode }));
     },
     toggle: function () { theme.set(theme.current() === 'dark' ? 'light' : 'dark'); },
+    mode: function () {
+      var saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+      return (saved === 'dark' || saved === 'light') ? saved : 'auto';
+    },
     init: function () {
       theme.apply(theme.current());
       if (window.matchMedia) {

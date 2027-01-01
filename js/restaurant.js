@@ -60,7 +60,7 @@ window.Staff = (function () {
               '<div class="grow"><div class="nm">' + esc(me().name) + '</div><div class="rl">' + esc(me().title || 'كاشير') + '</div></div>' +
               '<button class="iconbtn" data-act="signOut" aria-label="خروج" style="width:34px;height:34px">' + U.icon('logout', 16) + '</button>' +
             '</div>' +
-            '<div class="tiny muted" style="padding:6px 8px 2px">' + (DB.mode === 'cloud' ? 'متصل بسوبابيز' : 'البيانات على الجهاز') + '</div>' +
+            '<div class="tiny muted" style="padding:6px 8px 2px">' + (DB.mode === 'cloud' ? 'متصل' : 'مفيش نت') + '</div>' +
           '</div>' +
         '</aside>' +
         '<main class="s-main">' +
@@ -71,7 +71,7 @@ window.Staff = (function () {
             '<div class="row" style="gap:7px"><span class="small" style="font-weight:700;color:var(--muted)">استقبال الطلبات</span>' +
               '<div class="switch ' + (s.accepting ? 'on' : '') + '" data-act="toggleAccept"></div></div>' +
             I18N.btn() +
-            '<span class="pill line" id="syncPill" data-act="syncNow" style="cursor:pointer" title="مزامنة حيّة">' + U.icon('check', 12) + ' ' + I18N.t('متزامن') + ' · ' + U.time(Date.now()) + '</span>' +
+            '<span class="pill line" id="syncPill" data-act="syncNow" style="cursor:pointer" title="آخر تحديث">' + U.icon('check', 12) + ' ' + I18N.t('متزامن') + ' · ' + U.time(Date.now()) + '</span>' +
             U.theme.btn() +
             '<button class="iconbtn" data-act="bell" aria-label="إشعارات">' + U.icon('bell', 18) + '</button>' +
             '<button class="iconbtn" style="border:0;background:transparent;padding:0" data-act="accountMenu" aria-label="الحساب">' + U.avatar(me().name, 38) + '</button>' +

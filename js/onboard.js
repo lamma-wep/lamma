@@ -154,7 +154,7 @@ window.ONBOARD = (function () {
   function render() {
     bind();
     if (!SB.configured()) {
-      U.mount(box('<div class="card card-pad">البرنامج شغال على الجهاز بس. حط عنوان ومفتاح سوبابيز في config.js عشان حساب المطعم يشتغل.</div>'));
+      U.mount(box('<div class="card card-pad">حساب المطعم مش متاح على الجهاز ده دلوقتي.</div>'));
       return;
     }
     if (SB.user()) { enter(); return; }

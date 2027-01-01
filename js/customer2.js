@@ -217,16 +217,21 @@
 
         '<div class="sec-head"><h2 style="font-size:15px">إعدادات</h2></div>' +
         '<div class="card">' +
-          '<div class="row-between card-pad" style="border-bottom:1px solid var(--line)">' +
-            '<div><b style="font-size:13.5px">الوضع الليلي</b><div class="tiny muted">بيتبع تليفونك، وتقدر تغيّره من هنا</div></div>' +
-            '<div class="switch ' + (U.theme.current() === 'dark' ? 'on' : '') + '" data-act="toggleTheme"></div>' +
+          '<div class="card-pad" style="border-bottom:1px solid var(--line)">' +
+            '<b style="font-size:13.5px">مظهر البرنامج</b>' +
+            '<div class="row" style="gap:6px;margin-top:8px">' +
+              ['auto', 'light', 'dark'].map(function (m) {
+                var lbl = { auto: 'تلقائي', light: 'فاتح', dark: 'غامق' }[m];
+                return '<button class="chip ' + (U.theme.mode() === m ? 'on' : '') + '" data-act="setTheme" data-m="' + m + '">' + lbl + '</button>';
+              }).join('') +
+            '</div>' +
           '</div>' +
           '<div class="row-between card-pad" style="border-bottom:1px solid var(--line)">' +
-            '<div><b style="font-size:13.5px">الإشعارات</b><div class="tiny muted">تنبيه لما الطلب يتغيّر</div></div>' +
+            '<div><b style="font-size:13.5px">الإشعارات</b></div>' +
             '<div class="switch ' + (('Notification' in window) && Notification.permission === 'granted' ? 'on' : '') + '" data-act="askNotify"></div>' +
           '</div>' +
           '<div class="row-between card-pad">' +
-            '<div><b style="font-size:13.5px">البيانات</b><div class="tiny muted">محفوظة على الجهاز · ' + (DB.mode === 'cloud' ? 'متزامنة مع سوبابيز' : 'مفيش سوبابيز متظبط') + '</div></div>' +
+            '<div><b style="font-size:13.5px">بياناتك</b></div>' +
             '<button class="btn btn-sm btn-ghost" data-act="resetData">امسح</button>' +
           '</div>' +
         '</div>' +
@@ -387,7 +392,7 @@
   }
   function aiRender() {
     var body = '<h3 style="margin:0 0 4px;font-size:17px">مساعد لمّة</h3>' +
-      '<p class="tiny muted" style="margin:0 0 10px">مساعد تجريبي بيشتغل بقواعد على بيانات المطاعم، مش ذكاء اصطناعي حقيقي.</p>' +
+      
       '<div id="aiLog" style="max-height:44vh;overflow:auto;display:flex;flex-direction:column;gap:8px">' +
         aiLog.map(function (m) {
           var mine = m.who === 'me';
@@ -718,8 +723,9 @@
       });
     }
     if (a === 'signOut') { Session.signOut('customer'); U.go(''); U.render(); }
+    if (a === 'setTheme') { U.theme.set(el.getAttribute('data-m')); U.render(); return; }
     if (a === 'resetData') {
-      U.confirm('هتمسح كل البيانات اللي على الجهاز وترجع للبيانات التجريبية؟', 'امسح', function () {
+      U.confirm('هتمسح كل البيانات اللي على الجهاز؟', 'امسح', function () {
         DB.reset(); Cart.reset(); U.toast('اتمسحت'); U.go('c/home'); U.render();
       }, true);
     }

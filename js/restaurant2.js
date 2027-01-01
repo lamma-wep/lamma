@@ -408,7 +408,7 @@
             '<td><button class="switch ' + (s.active ? 'on' : '') + '" data-act="toggleStaff" data-id="' + esc(s.id) + '"></button></td></tr>';
         }).join('') +
       '</tbody></table></div>' +
-      '<p class="tiny muted" style="margin-top:12px">كل موظف بيدخل بكوده، وكل دور شايف اللي يخصه: الكاشير على الطلبات، الشيف على التحضير، مدير الفرع على كل حاجة. الكود الحقيقي والصلاحيات بيتفعّلوا مع سوبابيز.</p>';
+      '<p class="tiny muted" style="margin-top:12px">كل موظف بيدخل بكوده، وكل دور شايف اللي يخصه: الكاشير على الطلبات، الشيف على التحضير، مدير الفرع على كل حاجة.</p>';
 
     Staff.shell('r/staff', content);
   }
@@ -606,9 +606,9 @@
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start">' +
         '<div class="card card-pad">' +
           '<b style="font-size:14px">المطعم</b><div class="divider"></div>' +
-          rowSwitch('المطعم مفتوح', 'لو مقفول، العميل مش هيقدر يطلب', r.open, 'setOpen') +
-          rowSwitch('استقبال الطلبات', 'وقف الاستقبال من غير ما تقفل المطعم', s.accepting, 'setAccepting') +
-          rowSwitch('مشغول / انتظار', 'يمنع الحجز والجلوس بس', s.busy, 'setBusy') +
+          rowSwitch('المطعم مفتوح', '', r.open, 'setOpen') +
+          rowSwitch('استقبال الطلبات', '', s.accepting, 'setAccepting') +
+          rowSwitch('مشغول / انتظار', '', s.busy, 'setBusy') +
           '<div class="row" style="gap:10px;margin-top:10px">' +
             '<div class="field grow" style="margin:0"><label>يفتح</label><input class="input" id="openT" value="' + esc(s.openTime || '10:00') + '"></div>' +
             '<div class="field grow" style="margin:0"><label>يقفل</label><input class="input" id="closeT" value="' + esc(s.closeTime || '02:00') + '"></div>' +
@@ -662,8 +662,8 @@
 
           '<div class="divider"></div>' +
           '<div class="row-between" style="padding:6px 0"><span class="small">البيانات</span>' +
-            '<span class="pill ' + (DB.mode === 'cloud' ? 'ok' : 'line') + '">' + (DB.mode === 'cloud' ? 'سوبابيز' : 'على الجهاز') + '</span></div>' +
-          '<button class="btn btn-ghost btn-block btn-sm" data-act="resetData" style="margin-top:8px">رجّع البيانات التجريبية</button>' +
+            '<span class="pill ' + (DB.mode === 'cloud' ? 'ok' : 'line') + '">' + (DB.mode === 'cloud' ? 'متصل' : 'مفيش نت') + '</span></div>' +
+          '<button class="btn btn-ghost btn-block btn-sm" data-act="resetData" style="margin-top:8px">امسح البيانات من الجهاز</button>' +
         '</div>' +
       '</div>';
 
@@ -1081,7 +1081,7 @@
       U.render();
     }
     if (a === 'resetData') {
-      U.confirm('هترجع كل البيانات التجريبية وتتمسح أي تعديلات؟', 'رجّع', function () { DB.reset(); U.toast('رجعت'); U.render(); }, true);
+      U.confirm('هتمسح البيانات اللي على الجهاز وتتمسح أي تعديلات؟', 'امسح', function () { DB.reset(); U.toast('اتمسحت'); U.render(); }, true);
     }
   });
 
