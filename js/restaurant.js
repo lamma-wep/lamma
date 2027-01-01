@@ -423,12 +423,7 @@ window.Staff = (function () {
       if (col !== 'orders' && col !== '*') return;
       checkNew();
     });
-    // التاب التاني (العميل) على نفس الجهاز: نقرا اللي اتكتب كل 5 ثواني
-    setInterval(function () {
-      if (document.body.getAttribute('data-surface') !== 'restaurant') return;
-      var changed = DB.syncFromStorage();
-      if (changed) checkNew();
-    }, 5000);
+    // المزامنة مع السيرفر بقت في sync.js (بتسحب الطلبات الجديدة كل ٢٥ ثانية على لوحة الطلبات)
   }
 
   /* ---------------- ربط الأحداث ---------------- */
