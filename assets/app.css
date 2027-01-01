@@ -612,3 +612,8 @@ body[data-surface="gate"] .backfab{display:none}
 .aifab:active{transform:translateY(1px)}
 body[data-surface="gate"] .aifab{display:none}
 body[data-surface="restaurant"] .aifab, body[data-surface="rider"] .aifab{display:none}
+
+/* صفحة مساعد لمّة: مفيش أزرار عائمة ولا شريط حالة — الصفحة ليها هيدرها وزرارها */
+body[data-surface="assist"] .aifab,
+body[data-surface="assist"] .backfab,
+body[data-surface="assist"] .syncbar{display:none!important}

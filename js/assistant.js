@@ -185,5 +185,16 @@ window.ASSIST = (function () {
     return out;
   }
 
-  return { build: build, MIN_ORDERS: MIN_ORDERS };
+  // ملخص نصي للأرقام، بيتبعت للمساعد اللي على السيرفر
+  function summary(insights, ctx) {
+    var lines = [];
+    (ctx.orders || []).length && lines.push('عدد الطلبات: ' + (ctx.orders || []).filter(function (o) { return o.status !== 'canceled'; }).length);
+    (insights || []).forEach(function (x) {
+      if (x.kind === 'empty') return;
+      lines.push('- ' + x.title + ': ' + x.value + '. ' + x.why);
+    });
+    return lines.join('\n').slice(0, 8000);
+  }
+
+  return { build: build, summary: summary, MIN_ORDERS: MIN_ORDERS };
 })();

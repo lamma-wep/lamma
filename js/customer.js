@@ -188,6 +188,11 @@ window.Customer = (function () {
           return '<button class="chip ' + (c === cat ? 'on' : '') + '" data-act="cat" data-cat="' + esc(c) + '">' + esc(c === 'الكل' ? I18N.t('الكل') : I18N.cuisine(c)) + '</button>';
         }).join('') + '</div>' +
 
+        '<a href="#/c/assist" class="card" style="margin:14px 0 0;padding:14px;display:flex;gap:11px;align-items:center;background:linear-gradient(135deg,var(--brand),#ff8a4c);border-color:transparent;color:#fff">' +
+          '<span style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.22);display:grid;place-items:center;flex:0 0 auto">' + U.icon('fire', 20) + '</span>' +
+          '<span class="grow" style="min-width:0"><b style="display:block;font-size:14.5px">مساعد لمّة</b>' +
+          '<span class="tiny" style="opacity:.95">قول لي عايز إيه — أرشّح لك أكل حقيقي من مطاعم مفتوحة</span></span>' +
+          '<span style="opacity:.9">' + U.icon('back', 18) + '</span></a>' +
         '<div class="quick" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px">' +
           '<a href="#/c/budget" class="card" style="padding:13px;display:flex;gap:9px;align-items:center">' +
             '<span style="width:34px;height:34px;border-radius:11px;background:var(--brand-soft);color:var(--brand-ink);display:grid;place-items:center">' + U.icon('wallet', 18) + '</span>' +

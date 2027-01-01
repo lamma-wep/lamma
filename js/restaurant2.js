@@ -1205,11 +1205,28 @@
       if (el.getAttribute('data-act') !== 'aiSend') return;
       var q = (U.val('#aiQ') || '').trim();
       if (!q) return;
-      var ins = ASSIST.build(assistCtx());
-      var a = answerFrom(q, ins) || 'مفيش عندي بيانات تجاوب على السؤال ده لسه. أقدر أساعدك في: الأصناف اللي مش بتتباع، أحسن وأهدأ وقت، الطلبات الملغية، المخزون اللي قرب يخلص، متوسط الفاتورة، والعملاء اللي مارجعوش.';
+      var ctx = assistCtx();
+      var ins = ASSIST.build(ctx);
+      var local = answerFrom(q, ins) || 'مفيش عندي بيانات تجاوب على السؤال ده لسه. أقدر أساعدك في: الأصناف اللي مش بتتباع، أحسن وأهدأ وقت، الطلبات الملغية، المخزون اللي قرب يخلص، متوسط الفاتورة، والعملاء اللي مارجعوش.';
       chatLog.push({ who: 'me', text: q });
-      chatLog.push({ who: 'ai', text: a });
+      var idx = chatLog.push({ who: 'ai', text: 'بفكر…' }) - 1;
       U.render();
+      function show(text) { chatLog[idx] = { who: 'ai', text: text }; U.render(); }
+      var r = rest() || {};
+      fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ question: q, summary: ASSIST.summary(ins, ctx), restaurantId: r.id || '' })
+      }).then(function (res) { return res.json(); }).then(function (d) {
+        if (d && d.ok && d.answer) return show(d.answer);
+        var why = d && d.error === 'rate_limited' ? 'المساعد مشغول دلوقتي (حد الاستخدام). '
+          : d && d.error === 'daily_cap' ? 'وصلنا حد أسئلة النهاردة. '
+          : d && d.error === 'no_key' ? 'المساعد الذكي لسه مش متوصل. '
+          : 'المساعد مش متاح دلوقتي. ';
+        show(why + 'ده اللي عندي من أرقامك:\n\n' + local);
+      }).catch(function () {
+        show('مفيش نت للمساعد دلوقتي. ده اللي عندي من أرقامك:\n\n' + local);
+      });
     });
   }
 

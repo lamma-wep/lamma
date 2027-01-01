@@ -430,7 +430,8 @@
     aiRender();
   }
 
-  window.openAiSheet = aiOpen;
+  // المساعد بقى صفحة كاملة بأصناف حقيقية وأزرار إضافة للسلة
+  window.openAiSheet = function () { U.go('c/assist'); };
 
   /* ---------------- حجز طاولة ---------------- */
   var bkDraft = { name: null, phone: null };
