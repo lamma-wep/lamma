@@ -10,5 +10,12 @@
    سيب القيمتين فاضيين لو عايز تشغل البرنامج على الجهاز بس بالبيانات التجريبية. */
 window.LAMMA_CONFIG = {
   supabaseUrl: 'https://udwmliemrwbkclcqmnaa.supabase.co',
-  supabaseKey: 'sb_publishable_huiqpkyvAZN-F0qC1LEZ7Q_Jju1-4jl'
+  supabaseKey: 'sb_publishable_huiqpkyvAZN-F0qC1LEZ7Q_Jju1-4jl',
+
+  // مين يفتح الأول:
+  //   'customer' = تطبيق العملاء (الافتراضي)
+  //   'staff'    = دخول الموظفين والإدارة على طول
+  // سيبها فاضية عشان البرنامج يحددها من مسار الموقع تلقائي:
+  //   أي نشر تحت /lamma-staff/ بيفتح على دخول الموظفين.
+  entry: ''
 };

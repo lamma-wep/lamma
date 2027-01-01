@@ -18,6 +18,12 @@ window.Gate = (function () {
 
   var gateTab = 'new';
   function render() {
+    // نسخة الموظفين: مفيش شاشة عملاء خالص
+    if (window.U && U.entry && U.entry() === 'staff') {
+      if (Session.get('restaurant')) { U.go('r/board'); return; }
+      renderStaffEntrance();
+      return;
+    }
     var a = Session.all();
     if (a.last && a[a.last]) {
       var role = a.last;
@@ -162,6 +168,92 @@ window.Gate = (function () {
 
 
 
+
+  /* ---------------- دخول الموظفين (نسخة لاما-ستاف) ----------------
+     رقم المطعم + كود الموظف + كلمة السر. الكود بيتحقق من صف الموظف في قاعدة
+     البيانات، والقراءة محتاجة حساب المطعم داخل الجهاز — لو مش موجود بنطلبه
+     في نفس الشاشة قبل ما نكمل. */
+  function renderStaffEntrance(note) {
+    var signed = !!(window.SB && SB.user());
+    document.body.setAttribute('data-surface', 'gate');
+    U.mount(
+      '<div class="gate"><div class="box">' +
+        '<div class="row-between" style="margin-bottom:18px">' +
+          '<div class="brandrow" style="margin:0">' +
+            '<img src="assets/img/logo.png" alt="لمّة">' +
+            '<div><h1>لمّة</h1><p class="sub">دخول الموظفين والإدارة</p></div>' +
+          '</div>' +
+          '<div class="row" style="gap:8px">' + I18N.btn() + U.theme.btn() + '</div>' +
+        '</div>' +
+        '<div class="card card-pad">' +
+          (note ? '<div class="note" style="margin-bottom:12px">' + U.esc(note) + '</div>' : '') +
+          '<div class="field"><label>رقم المطعم</label><input class="input" id="stStore" inputmode="numeric" placeholder="مثال: 4517"></div>' +
+          '<div class="field"><label>كود الموظف</label><input class="input" id="stCode" inputmode="numeric" placeholder="1001"></div>' +
+          '<div class="field"><label>كلمة السر</label><input class="input" id="stPass" type="password" placeholder="••••••"></div>' +
+          '<button class="btn btn-brand btn-block" data-act="staffGo">دخول</button>' +
+          '<p class="tiny muted" style="margin:10px 0 0">' +
+            (signed ? 'أول مرة: كلمة السر هي كود الموظف. المالك يغيّرها من ملف الموظف.'
+                    : 'الجهاز ده لسه ما دخلش حساب المطعم — هنطلبه مرة واحدة وبعدها كود الموظف شغال.') +
+          '</p>' +
+        '</div>' +
+        '<button class="btn btn-ghost btn-block" data-act="staffOwner">دخول حساب المطعم (مالك)</button>' +
+        '<div class="tiny muted" style="text-align:center;margin-top:12px">نسخة الموظفين · <a href="' + (window.LAMMA_CUSTOMER_URL || '../') + '" style="color:var(--brand)">تطبيق العملاء</a></div>' +
+      '</div></div>'
+    );
+    U.delegate(U.$('#app'), 'click', function (el) {
+      var act = el.getAttribute('data-act');
+      if (act === 'staffOwner') { ownerSignIn(); return; }
+      if (act === 'staffGo') { staffSignIn(el); return; }
+    });
+  }
+
+  // دخول حساب المطعم (رقم + كلمة سر) من غير ما نسيب الشاشة
+  function ownerSignIn(after) {
+    U.modal(
+      '<h3 style="margin:0 0 6px;font-size:17px">حساب المطعم</h3>' +
+      '<p class="small muted" style="margin:0 0 12px">رقم موبايل صاحب المطعم وكلمة السر. مرة واحدة على الجهاز.</p>' +
+      '<div class="field"><label>رقم الموبايل</label><input class="input" id="osPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
+      '<div class="field"><label>كلمة السر</label><input class="input" id="osPass" type="password" placeholder="••••••"></div>' +
+      '<div class="row" style="margin-top:12px">' +
+        '<button class="btn btn-brand grow" id="osGo">دخول</button>' +
+        '<button class="btn btn-ghost" data-close>إلغاء</button>' +
+      '</div>',
+      { after: function () {
+          U.on(U.$('#osGo'), 'click', function () {
+            var ph = U.val('#osPhone').trim(), pw = U.val('#osPass');
+            if (!/^0\d{9,10}$/.test(ph)) { U.toast('اكتب رقم موبايل صح', 'bad'); return; }
+            SB.signInPhone(ph, pw).then(function () {
+              U.closeModal();
+              return SYNC.pull(null, true).then(function () { DB.rebuild(); });
+            }).then(function () {
+              if (after) after();
+              else renderStaffEntrance('اتدخل حساب المطعم. اكتب كود الموظف دلوقتي.');
+            }).catch(function (e) { U.toast(e.message, 'bad'); });
+          });
+        } }
+    );
+  }
+
+  function staffSignIn() {
+    var store = U.val('#stStore').trim(), code = U.val('#stCode').trim(), pass = U.val('#stPass');
+    if (!store) { U.toast('اكتب رقم المطعم', 'bad'); return; }
+    if (!code) { U.toast('اكتب كود الموظف', 'bad'); return; }
+    if (!pass) { U.toast('اكتب كلمة السر', 'bad'); return; }
+    if (!(window.SB && SB.user())) { ownerSignIn(function () { renderStaffEntrance(); }); return; }
+
+    var settings = (window.LOCAL ? (LOCAL.tables.restaurant_settings || []) : []);
+    var srow = settings.filter(function (s) { return String(s.store_code || '').toUpperCase() === store.toUpperCase(); })[0];
+    if (!srow) { U.toast('رقم المطعم مش صح', 'bad'); return; }
+    var rid = srow.restaurant_id;
+    var st = DB.where('staff', function (x) { return x.restaurantId === rid && String(x.code) === String(code); })[0];
+    if (!st) { U.toast('كود الموظف مش صح', 'bad'); return; }
+    if (st.active === false) { U.toast('الموظف ده موقوف', 'bad'); return; }
+    if (String(st.password || st.code) !== String(pass)) { U.toast('كلمة السر مش صح', 'bad'); return; }
+    DB.setActive(rid);
+    Session.set('restaurant', { role: 'restaurant', staffId: st.id, name: st.name, title: st.role, restaurantId: rid, at: Date.now() });
+    U.go('r/board');
+  }
+
   function login(role) {
     var isR = role === 'restaurant', isD = role === 'rider';
     var staff = DB.all('staff');
@@ -248,5 +340,5 @@ window.Gate = (function () {
     });
   }
 
-  return { render: render, login: login };
+  return { render: render, login: login, staffEntrance: renderStaffEntrance };
 })();

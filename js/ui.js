@@ -312,6 +312,17 @@ window.U = (function () {
     );
   }
 
+
+  /* ---------------- نسخة الموظفين مقابل نسخة العملاء ----------------
+     نفس الملفات بالظبط في المكانين. العلم في config.js بيحدد الشاشة اللي
+     تفتح الأول، ولو فاضي بنحدده من المسار: /lamma-stuff/ = موظفين. */
+  function entry() {
+    var c = window.LAMMA_CONFIG || {};
+    if (c.entry === 'staff' || c.entry === 'customer') return c.entry;
+    var p = (location.pathname || '');
+    return /\/lamma-staff(\/|$)/.test(p) ? 'staff' : 'customer';
+  }
+
   /* ---------------- راوتر ---------------- */
   var routes = [];
   function route(path, fn) {
@@ -364,6 +375,8 @@ window.U = (function () {
     if (r.fn) {
       // كل سطح لازم يكون معاه جلسة، وإلا يرجع لشاشة الدخول
       var nm = r.name || '';
+      // نسخة الموظفين: أي مسار عملاء بيرجع لدخول الموظفين
+      if (entry() === 'staff' && nm.indexOf('c/') === 0) { location.hash = '#/'; return; }
       var guestBlocked = { 'c/book': 'حجز الطاولة', 'c/budget': 'الطلب بميزانية (دليفري)' };
       if (guestBlocked[nm] && isGuest()) {
         mount('<div style="padding:40px;text-align:center" class="small muted">الحاجة دي محتاجة حساب…</div>');
@@ -419,6 +432,6 @@ window.U = (function () {
     unlockAudio: unlockAudio, beep: beep, nativeNotify: nativeNotify,
     route: route, go: go, back: back, render: render, start: start, current: parse,
     empty: emptyBox, avatar: avatar,
-    isGuest: isGuest, requireAccount: requireAccount, setReturnHash: setReturnHash, returnHash: returnHash
+    entry: entry, isGuest: isGuest, requireAccount: requireAccount, setReturnHash: setReturnHash, returnHash: returnHash
   };
 })();
