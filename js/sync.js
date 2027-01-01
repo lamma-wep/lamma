@@ -173,9 +173,11 @@ window.SYNC = (function () {
   /* إرسال صفوف جدول: إدخال/تحديث مجمّع، ولو السيرفر رفض الإدخال
      (زي صف مطعم موجود أصلًا والإدخال مش مسموح) بنحدّثه صف صف. */
   function sendRows(table, rows) {
-    return SB.insert(table, rows, { resolution: 'resolution=merge-duplicates' }).catch(function (e) {
+    // إدخال عادي الأول (مش upsert): الـupsert محتاج صلاحية تعديل، والعميل الجديد
+    // مسموح له بالإضافة بس — فالـupsert كان بيرجع 403 ويضيّع الطلب.
+    return SB.insert(table, rows).catch(function (e) {
       var st = e && e.status;
-      if (st !== 403 && st !== 409) throw e;
+      if (st !== 401 && st !== 403 && st !== 409) throw e;
       var chain = Promise.resolve();
       rows.forEach(function (r) {
         chain = chain.then(function () {

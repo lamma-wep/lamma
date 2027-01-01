@@ -268,8 +268,11 @@ window.MAP = (function () {
     };
   }
   function itemTo(it, orderId) {
+    // كل سطر في الطلب ليه معرّف خاص بيه — مش معرّف الصنف في المنيو،
+    // وإلا نفس الصنف في طلبين بيتصادم.
+    var lineId = (orderId ? orderId + '-' : '') + (it.id || 'x') + '-' + Math.random().toString(36).slice(2, 7);
     return {
-      id: it.id,
+      id: it.lineId || lineId,
       order_id: orderId,
       menu_item_id: it.menuItemId || it.id || null,
       name: it.name,

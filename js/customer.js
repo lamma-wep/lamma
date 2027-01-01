@@ -247,7 +247,7 @@ window.Customer = (function () {
 
   /* ---------------- صفحة المطعم ---------------- */
   function restaurant(p) {
-    var tbl = p && p.query && p.query.table;
+    var tbl = p && p.query && (p.query.t || p.query.table);
     if (tbl) { var cq = Cart.get(); cq.type = 'dinein'; cq.tableNo = tbl; Cart.save(); }
     // نجيب حالة المطعم المسموح بيها للعميل/الضيف (فاتح، بيسقبل، رسمة الصالة)
     if (p && p.id && DB.loadRestaurantState) {
