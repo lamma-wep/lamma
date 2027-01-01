@@ -31,14 +31,13 @@ window.ONBOARD = (function () {
         (note ? '<div class="note" style="margin-bottom:12px">' + U.esc(note) + '</div>' : '') +
         '<div class="field"><label>رقم الموبايل</label><input class="input" id="obEmail" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="username"></div>' +
         '<div class="field"><label>كلمة السر</label><input class="input" id="obPass" type="password" placeholder="٦ حروف على الأقل" autocomplete="current-password"></div>' +
-        '<button class="btn btn-ghost btn-block" style="margin-bottom:10px" data-act="obForgot">نسيت كلمة السر</button>' +
         (tab === 'up' ? '<div class="field"><label>تأكيد كلمة السر</label><input class="input" id="obPass2" type="password" placeholder="كرّرها" autocomplete="new-password"></div>' : '') +
         '<button class="btn btn-brand btn-block" data-act="' + (tab === 'in' ? 'obSignIn' : 'obSignUp') + '">' +
           (tab === 'in' ? 'دخول' : 'إنشاء الحساب') + '</button>' +
         '<p class="tiny muted" style="margin:8px 0 0">' +
           (tab === 'in'
-            ? 'الحساب ده بتاع إدارة المطعم على سوبابيز. الموظفين بيدخلوا بعد كده بكودهم.'
-            : 'لو المشروع بيطلب تأكيد البريد، هيوصلك لينك تأكيد على الإيميل وبعدها تدخل.') +
+            ? 'رقم الموبايل وكلمة السر بس. لو نسيتها، صاحب المطعم يقدر يصفّرها لك.'
+            : 'رقم الموبايل وكلمة السر بس — مفيش رسائل ولا أكواد.') +
         '</p>' +
       '</div>' +
       '<div class="row" style="gap:8px">' +
@@ -67,56 +66,7 @@ window.ONBOARD = (function () {
 
 
 
-  // مشاركة كود الاسترجاع على واتساب: واتساب بيفتح برسالة جاهزة، والمستخدم بيختار
-  // يبعتها لنفسه أو للمطعم. مفيش API ولا تكلفة، ومفيش SMS.
-  function waRecoveryLink(code, who) {
-    var msg = 'كود استرجاع حساب' + (who ? ' ' + who : '') + ' في لمّة: ' + code +
-      '\nاحتفظ بيه في مكان آمن — لو نسيت كلمة السر هتحتاجه.';
-    return 'https://wa.me/?text=' + encodeURIComponent(msg);
-  }
 
-  function showRecovery(code) {
-    U.modal(
-      '<h3 style="margin:0 0 6px;font-size:17px">احفظ كود الاسترجاع</h3>' +
-      '<p class="small muted" style="margin:0 0 12px">لو نسيت كلمة السر، الكود ده هو الطريقة الوحيدة لاسترجاع حساب المطعم. مفيش SMS ولا رسائل.</p>' +
-      '<div class="card card-pad" style="text-align:center;font-size:26px;font-weight:800;letter-spacing:6px">' + U.esc(code) + '</div>' +
-      '<p class="tiny muted" style="margin:10px 0 0">اكتبه في مكان آمن، أو ابعته لنفسك على واتساب. مش هيظهر تاني.</p>' +
-      '<div class="row" style="margin-top:14px">' +
-        '<a class="btn btn-brand grow" href="' + waRecoveryLink(code, 'المطعم') + '" target="_blank" rel="noopener">ابعته على واتساب</a>' +
-        '<button class="btn btn-ghost grow" data-close>حفظته</button>' +
-      '</div>'
-    );
-  }
-
-  function forgotOwner() {
-    U.modal(
-      '<h3 style="margin:0 0 6px;font-size:17px">نسيت كلمة السر</h3>' +
-      '<p class="small muted" style="margin:0 0 12px">رقم الموبايل + كود الاسترجاع + كلمة سر جديدة. مفيش رسائل.</p>' +
-      '<div class="field"><label>رقم الموبايل</label><input class="input" id="foPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
-      '<div class="field"><label>كود الاسترجاع</label><input class="input" id="foCode" inputmode="numeric" placeholder="٦ أرقام"></div>' +
-      '<div class="field"><label>كلمة السر الجديدة</label><input class="input" id="foPass" type="password" placeholder="٦ حروف على الأقل"></div>' +
-      '<div class="row" style="margin-top:14px">' +
-        '<button class="btn btn-brand grow" id="foGo">تغيير كلمة السر</button>' +
-        '<button class="btn btn-ghost" data-close>إلغاء</button>' +
-      '</div>',
-      { after: function () {
-          U.on(U.$('#foGo'), 'click', function () {
-            var ph = U.val('#foPhone').trim(), cd = U.val('#foCode').trim(), np = U.val('#foPass');
-            if (!/^0\d{9,10}$/.test(ph)) { U.toast('اكتب رقم موبايل صح', 'bad'); return; }
-            if (np.length < 6) { U.toast('كلمة السر ٦ حروف على الأقل', 'bad'); return; }
-            SB.rpc('phone_reset_password', { p_phone: SB.normPhone(ph), p_recovery: cd, p_new_password: np })
-              .then(function (ok) {
-                if (ok === true) {
-                  U.closeModal();
-                  return SB.signInPhone(ph, np).then(function () { return enter(); });
-                }
-                U.toast('الرقم أو كود الاسترجاع مش صح', 'bad');
-              })
-              .catch(function (e) { U.toast(e.message, 'bad'); });
-          });
-        } }
-    );
-  }
 
   function errNote(msg) { U.toast(msg, 'bad'); }
 
@@ -126,7 +76,6 @@ window.ONBOARD = (function () {
       var act = el.getAttribute('data-act');
       if (act === 'obTab') { tab = el.getAttribute('data-tab'); signInScreen(); return; }
       if (act === 'obBack') { location.hash = '#/'; return; }
-      if (act === 'obForgot') { forgotOwner(); return; }
       if (act === 'obSignIn') {
         var em = U.val('#obEmail').trim(), pw = U.val('#obPass');
         if (!em || !pw) return errNote('اكتب البريد وكلمة السر');
@@ -143,12 +92,11 @@ window.ONBOARD = (function () {
         if (pw2 !== pw3) return errNote('كلمتين السر مش زي بعض');
         if (!/^0\d{9,10}$/.test(em2)) return errNote('اكتب رقم موبايل صح');
         el.disabled = true;
-        var code = String(Math.floor(100000 + Math.random() * 900000));
         SB.signUpPhone(em2, pw2).then(function (r) {
           if (!r.session) throw new Error('الحساب اتعمل بس محتاج تأكيد من إدارة البرنامج.');
-          return SB.rpc('phone_signup', { p_phone: SB.normPhone(em2), p_recovery: code, p_name: '' })
-            .then(function () { return enter(true); })
-            .then(function () { showRecovery(code); });
+          return SB.rpc('phone_signup', { p_phone: SB.normPhone(em2), p_recovery: 'x', p_name: '' })
+            .catch(function () { return null; })
+            .then(function () { return enter(true); });
         }).catch(function (e) { errNote(e.message); el.disabled = false; });
         return;
       }

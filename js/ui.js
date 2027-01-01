@@ -283,6 +283,35 @@ window.U = (function () {
     });
   }
 
+
+  /* ---------------- حساب مطلوب ----------------
+     الضيف مسموح له بحاجة واحدة: يمسح QR الترابيزة ويطلب على الترابيزة.
+     الدليفري والحجز محتاجين حساب، والمنع هنا على مستوى المسار مش الزر بس. */
+  function isGuest() {
+    var c = window.Session ? Session.get('customer') : null;
+    return !!(c && c.guest);
+  }
+  function returnHash() { try { return localStorage.getItem('lamma.returnTo') || ''; } catch (e) { return ''; } }
+  function setReturnHash(h) { try { if (h) localStorage.setItem('lamma.returnTo', h); else localStorage.removeItem('lamma.returnTo'); } catch (e) {} }
+
+  function requireAccount(what) {
+    var back = (location.hash || '').replace(/^#\/?/, '');
+    setReturnHash(back);
+    modal(
+      '<h3 style="margin:0 0 6px;font-size:17px">محتاج حساب صغير</h3>' +
+      '<p class="small muted" style="margin:0 0 12px">' + esc(what || 'الحاجة دي') +
+        ' محتاجة حساب. الاسم ورقم الموبايل وكلمة سر، دقيقة واحدة، وترجع لنفس المكان اللي كنت فيه.</p>' +
+      '<div class="row">' +
+        '<button class="btn btn-brand grow" id="needAcc">إنشاء حساب</button>' +
+        '<button class="btn btn-ghost" data-close>بعدين</button>' +
+      '</div>',
+      { after: function () {
+          var b = $('#needAcc');
+          if (b) b.addEventListener('click', function () { closeModal(); location.hash = '#/'; });
+        } }
+    );
+  }
+
   /* ---------------- راوتر ---------------- */
   var routes = [];
   function route(path, fn) {
@@ -335,11 +364,30 @@ window.U = (function () {
     if (r.fn) {
       // كل سطح لازم يكون معاه جلسة، وإلا يرجع لشاشة الدخول
       var nm = r.name || '';
+      var guestBlocked = { 'c/book': 'حجز الطاولة', 'c/budget': 'الطلب بميزانية (دليفري)' };
+      if (guestBlocked[nm] && isGuest()) {
+        mount('<div style="padding:40px;text-align:center" class="small muted">الحاجة دي محتاجة حساب…</div>');
+        setTimeout(function () { location.hash = '#/'; requireAccount(guestBlocked[nm]); }, 10);
+        return;
+      }
       var need = nm.indexOf('r/') === 0 ? 'restaurant' : nm.indexOf('d/') === 0 ? 'rider' : nm.indexOf('c/') === 0 ? 'customer' : null;
       var has = need && window.Session ? Session.get(need) : true;
       if (need && !has) {
         mount('<div style="padding:40px;text-align:center">لازم تدخل الأول. <a href="#/" style="color:var(--brand)">شاشة الدخول</a></div>');
         setTimeout(function () { location.hash = '#/'; }, 10);
+        return;
+      }
+      // شاشات المطعم من غير مطعم: حالة فاضية واضحة بدل شاشة مكسورة
+      if (nm.indexOf('r/') === 0 && window.DB && DB.mode === 'cloud' && !DB.all('restaurants').length) {
+        mount(
+          '<div class="gate"><div class="box"><div class="card card-pad" style="text-align:center">' +
+            '<div style="font-size:34px;margin-bottom:8px">' + icon('store', 34) + '</div>' +
+            '<h2 style="margin:0 0 6px;font-size:18px">مفيش مطعم على الحساب ده لسه</h2>' +
+            '<p class="small muted" style="margin:0 0 16px">اعمل مطعمك الأول (اسم، عنوان، رقم سري للموظفين) وتقدر تبدأ تستقبل طلبات.</p>' +
+            '<a class="btn btn-brand btn-block" href="#/owner">إنشاء مطعم</a>' +
+            '<a class="btn btn-ghost btn-block" style="margin-top:8px" href="#/">رجوع</a>' +
+          '</div></div></div>'
+        );
         return;
       }
       r.fn(r.params);
@@ -370,6 +418,7 @@ window.U = (function () {
     theme: theme, toast: toast, modal: modal, closeModal: closeModal, confirm: confirmBox,
     unlockAudio: unlockAudio, beep: beep, nativeNotify: nativeNotify,
     route: route, go: go, back: back, render: render, start: start, current: parse,
-    empty: emptyBox, avatar: avatar
+    empty: emptyBox, avatar: avatar,
+    isGuest: isGuest, requireAccount: requireAccount, setReturnHash: setReturnHash, returnHash: returnHash
   };
 })();

@@ -616,6 +616,15 @@
           '</div>' +
         '</div>' +
         '<div class="card card-pad">' +
+          '<b style="font-size:14px">تصفير كلمة سر عميل</b><div class="divider"></div>' +
+          '<p class="small muted" style="margin:0 0 10px">لو العميل نسي كلمة السر، اتأكد منه بنفسك وبعدين صفّرها له من هنا. مفيش رسائل ولا أكواد.</p>' +
+          '<div class="row" style="gap:10px">' +
+            '<div class="field grow" style="margin:0"><label>رقم الموبايل</label><input class="input" id="rstPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
+            '<div class="field grow" style="margin:0"><label>كلمة السر الجديدة</label><input class="input" id="rstPass" placeholder="٦ حروف على الأقل"></div>' +
+            '<button class="btn btn-brand" data-act="resetCustPass" style="align-self:flex-end">تصفير</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card card-pad">' +
           '<b style="font-size:14px">الدفع</b><div class="divider"></div>' +
           ['cash', 'instapay', 'vodafone', 'visa'].map(function (m) {
             var lbl = { cash: 'كاش', instapay: 'إنستاباي', vodafone: 'فودافون كاش', visa: 'فيزا' }[m];
@@ -650,7 +659,7 @@
         '<div class="card card-pad">' +
           '<b style="font-size:14px">المنصة</b><div class="divider"></div>' +
           '<div class="row-between" style="padding:6px 0"><span class="small">عمولة المنصة</span><b>' + U.n(s.commission || r.commission || 8) + '%</b></div>' +
-          rowSwitch('رسايل واتساب للعميل', 'بتتفعّل من إدارة المنصة لما تتحاج', s.whatsappCustomer, 'setWhatsapp') +
+
           '<div class="divider"></div>' +
           '<div class="row-between" style="padding:6px 0"><span class="small">البيانات</span>' +
             '<span class="pill ' + (DB.mode === 'cloud' ? 'ok' : 'line') + '">' + (DB.mode === 'cloud' ? 'سوبابيز' : 'على الجهاز') + '</span></div>' +
@@ -1035,6 +1044,18 @@
       U.render();
     }
     if (a === 'pauseClear') { DB.clearPause(); U.toast('الطلبات رجعت', 'ok'); U.render(); }
+    if (a === 'resetCustPass') {
+      var ph = U.val('#rstPhone').trim(), np = U.val('#rstPass');
+      if (!/^0\d{9,10}$/.test(ph)) { U.toast('اكتب رقم موبايل صح', 'bad'); return; }
+      if (np.length < 6) { U.toast('كلمة السر ٦ حروف على الأقل', 'bad'); return; }
+      SB.rpc('staff_reset_customer_password', { p_phone: SB.normPhone(ph), p_new_password: np })
+        .then(function (ok) {
+          U.toast(ok === true ? 'اتصفّرت، قول للعميل يدخل بكلمة السر الجديدة' : 'مفيش حساب بالرقم ده', ok === true ? 'good' : 'bad');
+          if (ok === true) { var e1 = U.$('#rstPhone'), e2 = U.$('#rstPass'); if (e1) e1.value = ''; if (e2) e2.value = ''; }
+        })
+        .catch(function (e) { U.toast(e.message, 'bad'); });
+      return;
+    }
     if (a === 'setOpen') {
       var rr3 = rest();
       var nextOpen = !rr3.open;

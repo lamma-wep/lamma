@@ -473,9 +473,12 @@ window.Customer = (function () {
 
         '<div class="sec-head"><h2 style="font-size:15px">نوع الطلب</h2></div>' +
         '<div class="seg">' +
-          '<button class="' + (c.type === 'delivery' ? 'on' : '') + '" data-act="otype" data-t="delivery">دليفري</button>' +
-          '<button class="' + (c.type === 'pickup' ? 'on' : '') + '" data-act="otype" data-t="pickup">استلام</button>' +
-          '<button class="' + (c.type === 'dinein' ? 'on' : '') + '" data-act="otype" data-t="dinein">على الترابيزة</button>' +
+          (U.isGuest()
+            ? '<button class="on" data-act="otype" data-t="dinein">على الترابيزة</button>' +
+              '<span class="tiny muted" style="align-self:center;margin-inline-start:8px">الدليفري والاستلام محتاجين حساب</span>'
+            : '<button class="' + (c.type === 'delivery' ? 'on' : '') + '" data-act="otype" data-t="delivery">دليفري</button>' +
+              '<button class="' + (c.type === 'pickup' ? 'on' : '') + '" data-act="otype" data-t="pickup">استلام</button>' +
+              '<button class="' + (c.type === 'dinein' ? 'on' : '') + '" data-act="otype" data-t="dinein">على الترابيزة</button>') +
         '</div>' +
 
         '<div class="sec-head"><h2 style="font-size:15px">وقت الطلب</h2></div>' +
@@ -583,6 +586,7 @@ window.Customer = (function () {
     var r = DB.restaurant(c.restaurantId);
     var s = DB.settings();
     if (!c.items.length) { U.toast('السلة فاضية', 'bad'); return; }
+    if (U.isGuest() && c.type !== 'dinein') { U.requireAccount('الطلب دليفري أو استلام'); return; }
     if (r && r.open === false) { U.toast('المطعم مقفول دلوقتي', 'bad'); return; }
     if (s && s.accepting === false) { U.toast('المطعم مش بيستقبل طلبات دلوقتي', 'bad'); return; }
     var pz0 = DB.pauseState();
@@ -703,7 +707,11 @@ window.Customer = (function () {
         });
         U.toast('انت سجلت في الانتظار · هناديك', 'ok');
       }
-      if (act === 'otype') { var cc = Cart.get(); cc.type = el.getAttribute('data-t'); Cart.save(); U.render(); }
+      if (act === 'otype') {
+        var want = el.getAttribute('data-t');
+        if (U.isGuest() && want !== 'dinein') { U.requireAccount('الطلب دليفري أو استلام'); return; }
+        var cc = Cart.get(); cc.type = want; Cart.save(); U.render();
+      }
       if (act === 'pay') { var c2 = Cart.get(); c2.payment = el.getAttribute('data-pay'); Cart.save(); U.render(); }
       if (act === 'tip') { var c3 = Cart.get(); c3.tip = Number(el.getAttribute('data-v')); Cart.save(); U.render(); }
       if (act === 'sched') { var c6 = Cart.get(); c6.schedule = el.getAttribute('data-v'); Cart.save(); U.render(); }

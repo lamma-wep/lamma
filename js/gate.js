@@ -49,12 +49,12 @@ window.Gate = (function () {
                 }).join('') + '</select></div>' +
               '<div class="field"><label>العنوان</label><input class="input" id="gAddr" placeholder="الشارع، المنطقة، علامة مميزة"></div>' +
               '<button class="btn btn-brand btn-block" data-act="gateCreate">إنشاء الحساب والدخول</button>' +
-              '<p class="tiny muted" style="margin:8px 0 0">بياناتك بتتسجل على الجهاز. في النسخة الحقيقية بيوصلك كود تفعيل على واتساب.</p>'
+              '<p class="tiny muted" style="margin:8px 0 0">الاسم ورقم الموبايل وكلمة سر — وبس.</p>'
             : '<div class="field"><label>رقم الموبايل</label><input class="input" id="gPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
               '<div class="field"><label>كلمة السر</label><input class="input" id="gPass" type="password" placeholder="••••••" autocomplete="current-password"></div>' +
               '<button class="btn btn-brand btn-block" data-act="gateSignIn">دخول</button>' +
-              '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="gateForgot">نسيت كلمة السر</button>' +
-              '<p class="tiny muted" style="margin:8px 0 0">الدخول برقم الموبايل وكلمة السر. مفيش رسائل SMS ولا أكواد.</p>') +
+
+              '<p class="tiny muted" style="margin:8px 0 0">الدخول برقم الموبايل وكلمة السر. لو نسيت كلمة السر، المطعم بيصفّرها لك بعد ما يتأكد منك.</p>') +
         '</div>' +
         '<div class="tiny muted" style="margin:0 0 8px">أو ادخل كضيف:</div>' +
         '<div class="roles">' +
@@ -91,18 +91,18 @@ window.Gate = (function () {
         var addrs = [{ id: 'ad-home', label: 'البيت', text: adr || gov }];
         if (window.DB && DB.mode === 'cloud') {
           el.disabled = true;
-          var code = String(Math.floor(100000 + Math.random() * 900000));
           SB.signUpPhone(ph, pw)
             .then(function (r) {
               if (!r.session) throw new Error('الحساب اتعمل بس محتاج تأكيد من إدارة البرنامج.');
-              return SB.rpc('phone_signup', { p_phone: SB.normPhone(ph), p_recovery: code, p_name: nm });
+              return SB.rpc('phone_signup', { p_phone: SB.normPhone(ph), p_recovery: 'x', p_name: nm }).catch(function () { return null; });
             })
             .then(function () {
               var prof = DB.all('profile')[0];
               if (prof) DB.patch('profile', prof.id, { name: nm, phone: ph, governorate: gov, address: adr, addresses: addrs });
               Session.set('customer', { role: 'customer', name: nm, phone: ph, governorate: gov, at: Date.now() });
-              showRecovery(code);
-              U.go('c/home');
+              var back1 = U.returnHash();
+              U.setReturnHash('');
+              U.go(back1 || 'c/home');
             })
             .catch(function (e) {
               el.disabled = false;
@@ -127,7 +127,9 @@ window.Gate = (function () {
             var p2 = DB.all('profile')[0] || {};
             var nm2 = (p2 && p2.name) || '';
             Session.set('customer', { role: 'customer', name: nm2, phone: ph2, governorate: (p2 && p2.governorate) || '', at: Date.now() });
-            U.go('c/home');
+            var back2 = U.returnHash();
+            U.setReturnHash('');
+            U.go(back2 || 'c/home');
           }).catch(function (e) {
             el.disabled = false;
             U.toast(/Invalid login|غلط/i.test(String(e.message)) ? 'الرقم أو كلمة السر غلط' : e.message, 'bad');
@@ -140,7 +142,6 @@ window.Gate = (function () {
         U.go('c/home');
         return;
       }
-      if (act === 'gateForgot') { forgotScreen(); return; }
       var role = el.getAttribute('data-role');
       if (role === 'guest') {
         Session.set('customer', { role: 'customer', name: 'ضيف', phone: '', guest: true, at: Date.now() });
@@ -159,64 +160,7 @@ window.Gate = (function () {
 
 
 
-  // مشاركة كود الاسترجاع على واتساب: واتساب بيفتح برسالة جاهزة، والمستخدم بيختار
-  // يبعتها لنفسه أو للمطعم. مفيش API ولا تكلفة، ومفيش SMS.
-  function waRecoveryLink(code, who) {
-    var msg = 'كود استرجاع حساب' + (who ? ' ' + who : '') + ' في لمّة: ' + code +
-      '\nاحتفظ بيه في مكان آمن — لو نسيت كلمة السر هتحتاجه.';
-    return 'https://wa.me/?text=' + encodeURIComponent(msg);
-  }
 
-  // بعد إنشاء الحساب: كود الاسترجاع مرة واحدة
-  function showRecovery(code) {
-    U.modal(
-      '<h3 style="margin:0 0 6px;font-size:17px">احفظ كود الاسترجاع</h3>' +
-      '<p class="small muted" style="margin:0 0 12px">لو نسيت كلمة السر، الكود ده هو الطريقة الوحيدة لاسترجاع حسابك. مفيش SMS ولا رسائل.</p>' +
-      '<div class="card card-pad" style="text-align:center;font-size:26px;font-weight:800;letter-spacing:6px">' + U.esc(code) + '</div>' +
-      '<p class="tiny muted" style="margin:10px 0 0">اكتبه في مكان آمن، أو ابعته لنفسك على واتساب. مش هيظهر تاني.</p>' +
-      '<div class="row" style="margin-top:14px">' +
-        '<a class="btn btn-brand grow" href="' + waRecoveryLink(code, '') + '" target="_blank" rel="noopener">ابعته على واتساب</a>' +
-        '<button class="btn btn-ghost grow" data-close>حفظته</button>' +
-      '</div>'
-    );
-  }
-
-  function forgotScreen() {
-    U.modal(
-      '<h3 style="margin:0 0 6px;font-size:17px">نسيت كلمة السر</h3>' +
-      '<p class="small muted" style="margin:0 0 12px">اكتب رقمك وكود الاسترجاع اللي خدته وقت إنشاء الحساب، واختار كلمة سر جديدة.</p>' +
-      '<div class="field"><label>رقم الموبايل</label><input class="input" id="fpPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
-      '<div class="field"><label>كود الاسترجاع</label><input class="input" id="fpCode" inputmode="numeric" placeholder="٦ أرقام"></div>' +
-      '<div class="field"><label>كلمة السر الجديدة</label><input class="input" id="fpPass" type="password" placeholder="٦ حروف على الأقل"></div>' +
-      '<div class="row" style="margin-top:14px">' +
-        '<button class="btn btn-brand grow" id="fpGo">تغيير كلمة السر</button>' +
-        '<button class="btn btn-ghost" data-close>إلغاء</button>' +
-      '</div>' +
-      '<p class="tiny muted" style="margin:12px 0 0">لو كود الاسترجاع نفسه ضاع، صاحب المطعم يقدر يصفّر كلمة السر لك بعد ما يتأكد منك.</p>',
-      {
-        after: function () {
-          U.on(U.$('#fpGo'), 'click', function () {
-            var ph = U.val('#fpPhone').trim(), cd = U.val('#fpCode').trim(), np = U.val('#fpPass');
-            if (!/^0\d{9,10}$/.test(ph)) { U.toast('رقم الموبايل أرقام بس', 'bad'); return; }
-            if (cd.length < 4) { U.toast('اكتب كود الاسترجاع', 'bad'); return; }
-            if (np.length < 6) { U.toast('كلمة السر ٦ حروف على الأقل', 'bad'); return; }
-            SB.rpc('phone_reset_password', { p_phone: SB.normPhone(ph), p_recovery: cd, p_new_password: np })
-              .then(function (ok) {
-                if (ok === true) {
-                  return SB.signInPhone(ph, np).then(function () {
-                    U.closeModal();
-                    U.toast('اتغيرت، دخلت على حسابك', 'good');
-                    U.go('c/home');
-                  });
-                }
-                U.toast('الرقم أو كود الاسترجاع مش صح', 'bad');
-              })
-              .catch(function (e) { U.toast(e.message, 'bad'); });
-          });
-        }
-      }
-    );
-  }
 
   function login(role) {
     var isR = role === 'restaurant', isD = role === 'rider';

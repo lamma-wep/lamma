@@ -79,7 +79,7 @@ window.I18N = (function () {
     'المطعم مفتوح': 'Restaurant open', 'مشغول / انتظار': 'Busy / waiting', 'مواعيد العمل': 'Opening hours',
     'يفتح': 'Opens', 'يقفل': 'Closes', 'الطباعة': 'Printing', 'طباعة تلقائية مع كل طلب': 'Auto-print each order',
     'عرض الورق': 'Paper width', 'المنصة': 'Platform', 'عمولة المنصة': 'Platform commission',
-    'رسايل واتساب للعميل': 'WhatsApp messages to customer', 'رجّع البيانات التجريبية': 'Reset demo data',
+    'رجّع البيانات التجريبية': 'Reset demo data',
     'التقييمات والشكاوى': 'Reviews & complaints', 'متوسط التقييم': 'Average rating', 'شكاوى مفتوحة': 'Open complaints',
     'تقييمات 5 نجوم': '5-star ratings', 'رد': 'Reply', 'اكتب رد': 'Write a reply', 'اتقفلت': 'Closed', 'مفتوحة': 'Open',
 
