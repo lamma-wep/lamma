@@ -153,6 +153,14 @@ window.SB = (function () {
 
     /* ---------------- Auth ---------------- */
     session: function () { return session; },
+    // بيانات صاحب الجلسة الحالية (بعد الرجوع من جوجل/فيسبوك)
+    me: function () {
+      if (!session) return Promise.resolve(null);
+      return raw('/auth/v1/user', { method: 'GET' }).then(function (u) {
+        if (u && u.id) { session.user = u; saveSession(session); }
+        return u || null;
+      }).catch(function () { return session.user || null; });
+    },
     rememberOn: rememberOn,
     setRemember: setRemember,
     user: user,

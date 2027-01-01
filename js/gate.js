@@ -35,6 +35,10 @@ window.Gate = (function () {
 
   var gateTab = 'new';
   function render() {
+    // رجع من جوجل/فيسبوك؟ نقرا الجلسة، ولو الحساب ناقص بيانات نكمّلها مرة واحدة
+    var cameFromOAuth = false;
+    try { cameFromOAuth = !!(window.SB && SB.oauthFinish && SB.oauthFinish()); } catch (e) {}
+    if (cameFromOAuth) { afterOAuth(); return; }
     // نسخة الموظفين: مفيش شاشة عملاء خالص
     if (window.U && U.entry && U.entry() === 'staff') {
       if (Session.get('restaurant')) { U.go('r/board'); return; }
@@ -72,6 +76,7 @@ window.Gate = (function () {
                 }).join('') + '</select></div>' +
               '<div class="field"><label>العنوان</label><input class="input" id="gAddr" placeholder="الشارع، المنطقة، علامة مميزة"></div>' +
               '<button class="btn btn-brand btn-block" data-act="gateCreate">إنشاء الحساب والدخول</button>' +
+              socialButtons('new') +
               '<p class="tiny muted" style="margin:8px 0 0">الاسم ورقم الموبايل وكلمة سر — وبس.</p>'
             : '<div class="field"><label>رقم الموبايل</label><input class="input" id="gPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
               '<div class="field"><label>كلمة السر</label><input class="input" id="gPass" type="password" placeholder="••••••" autocomplete="current-password"></div>' +
@@ -302,16 +307,84 @@ window.Gate = (function () {
   }
 
 
+  /* ---------------- بعد الدخول بجوجل أو فيسبوك ---------------- */
+  function enterAsCustomer(prof) {
+    Session.set('customer', {
+      role: 'customer',
+      name: (prof && prof.name) || '',
+      phone: (prof && prof.phone) || '',
+      governorate: (prof && prof.governorate) || '',
+      at: Date.now()
+    });
+    var back2 = U.returnHash();
+    U.setReturnHash('');
+    U.go(back2 || 'c/home');
+  }
+
+  function afterOAuth() {
+    U.mount('<div class="gate"><div class="box"><div class="card card-pad center"><p class="small muted">ثانية واحدة…</p></div></div></div>');
+    SB.me().then(function () { return DB.loadCustomer(); }).then(function (prof) {
+      var missing = !prof || !prof.phone || !prof.governorate || !prof.address;
+      if (missing) completeProfile(prof || {});
+      else enterAsCustomer(prof);
+    }).catch(function () { completeProfile({}); });
+  }
+
+  // خطوة واحدة بس: نكمّل بيانات الحساب الجديد (موبايل ومحافظة وعنوان)
+  function completeProfile(prof) {
+    var u = (window.SB && SB.user && SB.user()) || {};
+    var meta = u.user_metadata || {};
+    var nm = prof.name || meta.full_name || meta.name || '';
+    var govs = ['سوهاج', 'أسيوط', 'المنيا', 'قنا', 'الأقصر', 'الجيزة', 'القاهرة'];
+    var sel = prof.governorate || 'سوهاج';
+    document.body.setAttribute('data-surface', 'gate');
+    U.mount(
+      '<div class="gate"><div class="box">' +
+        '<div class="brandrow" style="margin:0 0 14px"><img src="assets/img/logo.png" alt="لمّة"><div><h1>لمّة</h1><p class="sub">كمّل بياناتك</p></div></div>' +
+        '<div class="card card-pad">' +
+          '<h3 style="margin:0 0 6px;font-size:17px">فاضل خطوة واحدة</h3>' +
+          '<p class="small muted" style="margin:0 0 14px">محتاجين رقم موبايلك ومحافظتك وعنوانك عشان الطلبات توصلك. مرة واحدة وبس.</p>' +
+          '<div class="field"><label>الاسم</label><input class="input" id="cpName" value="' + U.esc(nm) + '" placeholder="اسمك"></div>' +
+          '<div class="field"><label>رقم الموبايل</label><input class="input" id="cpPhone" inputmode="tel" value="' + U.esc(prof.phone || '') + '" placeholder="01xxxxxxxxx"></div>' +
+          '<div class="field"><label>المحافظة</label><select class="select" id="cpGov">' +
+            govs.map(function (g) { return '<option' + (g === sel ? ' selected' : '') + '>' + g + '</option>'; }).join('') +
+          '</select></div>' +
+          '<div class="field"><label>العنوان</label><input class="input" id="cpAddr" value="' + U.esc(prof.address || '') + '" placeholder="الشارع، المنطقة، علامة مميزة"></div>' +
+          '<button class="btn btn-brand btn-block" data-act="cpSave">تمام، دخول</button>' +
+          '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="cpLater">أكمّلها بعدين</button>' +
+        '</div>' +
+      '</div></div>'
+    );
+    U.delegate(U.$('#app'), 'click', function (el) {
+      var a = el.getAttribute('data-act');
+      if (a === 'cpLater') { enterAsCustomer(prof); return; }
+      if (a !== 'cpSave') return;
+      var nm2 = U.val('#cpName').trim(), ph = U.val('#cpPhone').trim();
+      var gov = U.val('#cpGov'), adr = U.val('#cpAddr').trim();
+      if (!nm2) { U.toast('اكتب الاسم', 'bad'); return; }
+      if (!/^0\d{9,10}$/.test(ph)) { U.toast('رقم الموبايل أرقام بس، ويبدأ بـ 0 ويكون ١٠ أو ١١ رقم', 'bad'); return; }
+      if (!adr) { U.toast('اكتب العنوان', 'bad'); return; }
+      var pr = DB.all('profile')[0];
+      var data = { name: nm2, phone: ph, governorate: gov, address: adr, addresses: [{ id: 'ad-home', label: 'البيت', text: adr }] };
+      if (pr) DB.patch('profile', pr.id, data);
+      if (DB.saveCustomer) DB.saveCustomer();
+      enterAsCustomer(Object.assign({}, prof, data));
+    });
+  }
+
   // أزرار الدخول الاجتماعي: بتظهر بس لو المزوّد مفعّل في المشروع
   var _prov = null;
-  function socialButtons() {
+  function socialButtons(mode) {
     if (!_prov) {
       if (window.SB && SB.providers) SB.providers().then(function (p) { _prov = p; U.render(); });
       return '';
     }
+    var isNew = mode === 'new';
+    var g = isNew ? 'التسجيل بجوجل' : 'الدخول بجوجل';
+    var f = isNew ? 'التسجيل بفيسبوك' : 'الدخول بفيسبوك';
     var out = '';
-    if (_prov.google) out += '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="oauth" data-p="google">الدخول بجوجل</button>';
-    if (_prov.facebook) out += '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="oauth" data-p="facebook">الدخول بفيسبوك</button>';
+    if (_prov.google) out += '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="oauth" data-p="google">' + g + '</button>';
+    if (_prov.facebook) out += '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="oauth" data-p="facebook">' + f + '</button>';
     return out;
   }
 
