@@ -114,6 +114,7 @@ window.MAP = (function () {
     var pause = null;
     if (r.pause_from || r.pause_to) pause = { from: ms(r.pause_from) || 0, to: ms(r.pause_to) || 0 };
     return {
+      id: s(r.restaurant_id),
       restaurantId: s(r.restaurant_id),
       storeCode: s(r.store_code),
       open: bool(r.is_open, true),

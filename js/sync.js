@@ -49,18 +49,21 @@ window.SYNC = (function () {
   function putRows(table, rows, keepDeleted) {
     var cur = rowsOf(table).slice();
     var byId = {};
-    cur.forEach(function (r) { byId[r.id] = r; });
+    function keyOf(r) { return r.id != null ? r.id : r.restaurant_id; }
+    cur.forEach(function (r) { var k = keyOf(r); if (k != null) byId[k] = r; });
     rows.forEach(function (r) {
-      if (!r || r.id == null) return;
+      if (!r) return;
+      var k = keyOf(r);
+      if (k == null) return;
       if (r.deleted_at && !keepDeleted) {
         // محذوف على السيرفر: نشيله من المحلي
-        delete byId[r.id];
+        delete byId[k];
         return;
       }
-      var old = byId[r.id];
+      var old = byId[k];
       // الأحدث بس هو اللي بيفوز
       if (old && old.updated_at && r.updated_at && Date.parse(old.updated_at) > Date.parse(r.updated_at)) return;
-      byId[r.id] = r;
+      byId[k] = r;
     });
     var next = Object.keys(byId).map(function (k) { return byId[k]; });
     LOCAL.setTable(table, next);
