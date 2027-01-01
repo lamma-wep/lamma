@@ -512,6 +512,13 @@
         '</div>' +
 
         '<div class="card card-pad">' +
+          '<div class="row-between"><b style="font-size:14px">المناديب</b>' +
+            '<button class="btn btn-sm btn-ghost" data-act="riderNew">مندوب جديد</button></div>' +
+          '<div class="divider"></div>' +
+          '<div id="ridersBox" class="small muted">بنجهّز…</div>' +
+        '</div>' +
+
+        '<div class="card card-pad">' +
           '<b style="font-size:14px">متابعة كل حاجة</b><div class="divider"></div>' +
           '<div class="row" style="gap:8px;flex-wrap:wrap">' +
             '<span class="pill">' + U.n(st.orders) + ' طلب النهاردة</span>' +
@@ -568,6 +575,7 @@
       '</div>';
 
     Staff.shell('r/owner', content);
+    loadRiders();
   }
 
   /* ---------------- التقييمات والشكاوى ---------------- */
@@ -679,6 +687,45 @@
     Staff.shell('r/settings', content);
     var sel = U.$('#paperSel');
     U.on(sel, 'change', function () { DB.patchSettings({ paper: sel.value }); U.toast('اتحفظ', 'ok'); });
+  }
+
+  /* ---------------- المناديب: المطعم بيدي كل مندوب كوده ---------------- */
+  function loadRiders() {
+    var box = U.$('#ridersBox');
+    if (!box || !(window.SB && SB.configured && SB.configured())) return;
+    SB.get('riders', 'select=*&restaurant_id=' + SB.eq(rest().id) + '&deleted_at=is.null&order=name.asc').then(function (list) {
+      if (!box) return;
+      box.innerHTML = (list || []).length ? (list || []).map(function (r2) {
+        return '<div class="row-between" style="padding:7px 0;border-bottom:1px solid var(--line)">' +
+          '<div><b style="font-size:13.5px">' + esc(r2.name) + '</b>' +
+            '<div class="tiny muted">' + esc(r2.phone || '') + (r2.status === 'suspended' ? ' · موقوف' : '') + '</div></div>' +
+          '<div class="row" style="gap:8px;align-items:center">' +
+            '<span class="pill brand">كود ' + esc(r2.code || '—') + '</span>' +
+            '<button class="btn btn-sm btn-ghost" data-act="riderCode" data-id="' + esc(r2.id) + '">كود جديد</button>' +
+          '</div></div>';
+      }).join('') : '<p class="small muted" style="margin:6px 0 0">مفيش مناديب لسه — ضيف مندوب وادّيه الكود بتاعه.</p>';
+    }).catch(function () { if (box) box.innerHTML = '<p class="small muted">مش قادر أقرا المناديب دلوقتي.</p>'; });
+  }
+
+  function riderForm() {
+    U.modal('<h3 style="margin:0 0 12px;font-size:17px">مندوب جديد</h3>' +
+      '<div class="field"><label>اسم المندوب</label><input class="input" id="rdName" placeholder="اسم المندوب"></div>' +
+      '<div class="field"><label>رقم الموبايل</label><input class="input" id="rdPh" inputmode="tel" placeholder="01001234567"></div>' +
+      '<div class="field"><label>أجر التوصيلة (جنيه)</label><input class="input" id="rdPay" inputmode="decimal" placeholder="10"></div>' +
+      '<p class="tiny muted" style="margin:0 0 10px">الكود بيتولد لوحده، وتقدر تشوفه وتغيّره من القايمة.</p>' +
+      '<button class="btn btn-brand btn-block" id="rdSave">حفظ المندوب</button>', {
+      after: function () {
+        U.on(U.$('#rdSave'), 'click', function () {
+          var nm = U.val('#rdName').trim(), ph = U.val('#rdPh').trim();
+          if (!nm) { U.toast('اكتب اسم المندوب', 'bad'); return; }
+          if (!/^0\d{9,10}$/.test(ph)) { U.toast('اكتب رقم موبايل صح', 'bad'); return; }
+          SB.insert('riders', { id: 'rd-' + Date.now().toString(36), restaurant_id: rest().id, name: nm, phone: ph,
+            per_order: Number(U.val('#rdPay')) || 0, status: 'active', joined_on: new Date().toISOString().slice(0, 10) })
+            .then(function () { U.closeModal(); U.toast('المندوب اتضاف — شوف كوده في القايمة', 'ok'); U.render(); })
+            .catch(function (e) { U.toast('مش قادر أضيف: ' + (e.message || ''), 'bad'); });
+        });
+      }
+    });
   }
 
   function rowSwitch(title, sub, on, act, val) {
@@ -1006,6 +1053,15 @@
         return { no: x.no, svg: svg, link: lk };
       });
       printQRs(rowsQ);
+    }
+    if (a === 'riderNew') { riderForm(); return; }
+    if (a === 'riderCode') {
+      var nid = el.getAttribute('data-id');
+      var nc = String(Math.floor(1000 + Math.random() * 9000));
+      SB.patch('riders', 'id=' + SB.eq(nid), { code: nc })
+        .then(function () { U.toast('الكود الجديد ' + nc, 'ok'); U.render(); })
+        .catch(function (e) { U.toast('مش قادر أغيّر الكود: ' + (e.message || ''), 'bad'); });
+      return;
     }
     if (a === 'settle') { DB.patch('orders', el.getAttribute('data-id'), { paid: true }); U.toast('اتحصلت', 'ok'); U.render(); }
     if (a === 'exportInv') {

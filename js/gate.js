@@ -253,22 +253,26 @@ window.Gate = (function () {
           '<div><h1>لمّة</h1><p class="sub">المناديب</p></div></div>' +
         '<div class="card card-pad">' +
           '<h3 style="margin:0 0 6px;font-size:17px">دخول المندوب</h3>' +
-          '<p class="small muted" style="margin:0 0 12px">اكتب رقم موبايلك اللي المطعم سجّله بيه.</p>' +
+          '<p class="small muted" style="margin:0 0 12px">رقم موبايلك والكود اللي المطعم (أو لمّة) دّاه لك.</p>' +
           '<div class="field"><label>رقم الموبايل</label><input class="input" id="rdPhone" inputmode="tel" placeholder="01001234567"></div>' +
+          '<div class="field"><label>الكود</label><input class="input" id="rdCode" inputmode="numeric" maxlength="8" placeholder="1234"></div>' +
           '<button class="btn btn-brand btn-block" data-act="riderGo">دخول</button>' +
-          '<p class="tiny muted" style="margin:10px 0 0">لو الرقم مش مسجل، كلّم المطعم اللي بتشتغل معاه.</p>' +
+          '<p class="tiny muted" style="margin:10px 0 0">الكود بيجي من المطعم اللي بتشتغل معاه، ولو سايق حر بيجي من لمّة.</p>' +
         '</div>' +
       '</div></div>'
     );
     U.delegate(U.$('#app'), 'click', function (el) {
       if (el.getAttribute('data-act') !== 'riderGo') return;
-      var ph = U.val('#rdPhone').trim();
+      var ph = U.val('#rdPhone').trim(), cd = U.val('#rdCode').trim();
       if (!/^0\d{9,10}$/.test(ph)) { U.toast('اكتب رقم موبايل صح', 'bad'); return; }
-      var r = DB.all('riders').filter(function (x) { return String(x.phone || '').replace(/\D/g, '') === ph; })[0];
-      if (!r) { U.toast('الرقم ده مش مسجل كمندوب', 'bad'); return; }
-      if (r.status === 'suspended') { U.toast('حسابك موقوف، كلّم المطعم', 'bad'); return; }
-      Session.set('rider', { role: 'rider', riderId: r.id, name: r.name, restaurantId: r.restaurantId, at: Date.now() });
-      U.go('d/home');
+      if (!cd) { U.toast('اكتب الكود اللي معاك', 'bad'); return; }
+      if (!(window.SB && SB.rpc && SB.configured && SB.configured())) { U.toast('محتاج نت عشان تدخل', 'bad'); return; }
+      SB.rpc('rider_login', { p_phone: ph, p_code: cd }).then(function (res) {
+        var d = res || {};
+        if (!d.ok) { U.toast(d.error || 'الرقم أو الكود مش صح', 'bad'); return; }
+        Session.set('rider', { role: 'rider', riderId: d.id, name: d.name, restaurantId: d.restaurant_id, phone: d.phone, at: Date.now() });
+        U.go('d/home');
+      }).catch(function () { U.toast('مش قادر أدخل دلوقتي — جرّب تاني', 'bad'); });
     });
   }
 

@@ -16,6 +16,13 @@ window.STOCK = (function () {
   function money(v) { return (window.U ? U.money(n(v)) : n(v) + ' ج.م'); }
   function esc(s) { return window.U ? U.esc(s) : String(s == null ? '' : s); }
   function api() { return window.SB && SB.configured(); }
+  // مين يقدر يعدّل: المالك والمدير. الكاشير والويتر بيشوفوا بس.
+  function canEdit() {
+    var s = R();
+    if (s.owner) return true;
+    var role = String(s.roleName || s.title || '');
+    return !/كاشير|ويتر|مندوب/.test(role);
+  }
 
   /* ---------------- قراءة وكتابة ---------------- */
   function get(table, q) { return api() ? SB.get(table, q) : Promise.resolve([]); }
@@ -54,7 +61,8 @@ window.STOCK = (function () {
       });
       var content = head('المخزون', list.length + ' صنف · ' + (branch() || 'الفرع الرئيسي'),
         '<div class="row" style="gap:8px">' +
-          '<button class="btn btn-brand" data-act="stItemNew">صنف جديد</button>' +
+          (canEdit() ? '<button class="btn btn-brand" data-act="stItemNew">صنف جديد</button>' +
+          '<button class="btn btn-ghost" data-act="stScan">امسح باركود</button>' : '') +
         '</div>') +
         '<div class="kpis" style="grid-template-columns:repeat(4,1fr)">' +
           kpi('قيمة المخزون', money(value), 'بسعر التكلفة') +
@@ -65,6 +73,7 @@ window.STOCK = (function () {
         '<div class="chips" style="margin:14px 0">' +
           '<button class="chip on" data-act="stTab" data-t="items">الأصناف</button>' +
           '<button class="chip" data-act="stTab" data-t="moves">الحركة</button>' +
+          '<button class="chip" data-act="stTab" data-t="suppliers">الموردين</button>' +
           '<button class="chip" data-act="stTab" data-t="po">الشراء</button>' +
           '<button class="chip" data-act="stTab" data-t="recipes">الوصفات والتكلفة</button>' +
           '<button class="chip" data-act="stTab" data-t="transfers">تحويل بين الفروع</button>' +
@@ -108,11 +117,17 @@ window.STOCK = (function () {
 
   function takeHome() {
     var content = head('الجرد', 'عدّ الأصناف واعتمد الفروق',
-      '<div class="row" style="gap:8px"><button class="btn btn-brand" data-act="stNew">جرد جديد</button></div>') +
+      '<div class="row" style="gap:8px">' +
+        '<button class="btn btn-ghost" data-act="stCompare">قارن فترتين</button>' +
+        (canEdit() ? '<button class="btn btn-brand" data-act="stNew">جرد جديد</button>' : '') +
+      '</div>') +
+      '<div id="stDue"></div>' +
+      '<div id="stSched"></div>' +
       '<div id="stBody"><div class="card card-pad small muted">بنجهّز…</div></div>';
     shell('r/stocktake', content);
     CUR = 'stBody';
     takesView();
+    scheduleCard();
     bind();
   }
 
@@ -122,7 +137,8 @@ window.STOCK = (function () {
         '<th>الجرد</th><th>الحالة</th><th>بدأ</th><th>اعتمد</th><th></th></tr></thead><tbody>' +
         list.map(function (t) {
           var st = { draft: 'شغال', review: 'مراجعة', approved: 'معتمد', canceled: 'ملغي' }[t.status] || t.status;
-          return '<tr><td><b>' + U.dmy(new Date(t.started_at).getTime()) + '</b><div class="tiny muted">' + esc(t.started_by || '') + '</div></td>' +
+          var cd = t.count_date ? new Date(t.count_date + 'T12:00:00').getTime() : new Date(t.started_at).getTime();
+          return '<tr><td><b>' + U.dmy(cd) + '</b><div class="tiny muted">' + esc(t.started_by || '') + '</div></td>' +
             '<td><span class="pill ' + (t.status === 'approved' ? 'ok' : t.status === 'draft' ? 'warn' : 'line') + '">' + esc(st) + '</span></td>' +
             '<td>' + U.hm(new Date(t.started_at).getTime()) + '</td>' +
             '<td>' + (t.approved_at ? U.hm(new Date(t.approved_at).getTime()) + ' · ' + esc(t.approved_by || '') : '—') + '</td>' +
@@ -136,7 +152,10 @@ window.STOCK = (function () {
   function newTake() {
     if (!api()) { U.toast('محتاج نت عشان تبدأ جرد', 'bad'); return; }
     var id = uid('st');
-    put('stocktakes', { id: id, restaurant_id: rid(), branch_id: branch() || null, status: 'draft', started_by: who(), started_at: new Date().toISOString() })
+    var today = new Date();
+    var dstr = today.getFullYear() + '-' + U.pad(today.getMonth() + 1) + '-' + U.pad(today.getDate());
+    put('stocktakes', { id: id, restaurant_id: rid(), branch_id: branch() || null, status: 'draft', started_by: who(),
+      started_at: new Date().toISOString(), count_date: dstr })
       .then(function () { return items(); })
       .then(function (list) {
         if (!list.length) { U.toast('مفيش أصناف تتحسب', 'bad'); return; }
@@ -163,15 +182,21 @@ window.STOCK = (function () {
       var counted = lines.filter(function (l) { return l.counted_qty != null; });
       var diffs = lines.filter(function (l) { return l.counted_qty != null && n(l.diff) !== 0; });
       var diffVal = diffs.reduce(function (s, l) { return s + n(l.diff) * n(l.unit_cost); }, 0);
-      var locked = t.status === 'approved';
-      var body = head('جرد ' + U.dmy(new Date(t.started_at).getTime()),
+      var locked = t.status === 'approved' || !canEdit();
+      var cdMs = t.count_date ? new Date(t.count_date + 'T12:00:00').getTime() : new Date(t.started_at).getTime();
+      var body = head('جرد ' + U.dmy(cdMs),
         counted.length + ' من ' + lines.length + ' محسوب · فرق ' + money(diffVal),
         '<div class="row" style="gap:8px">' +
-          '<button class="btn btn-ghost" data-act="stPrint" data-id="' + esc(id) + '">اطبع ورقة الجرد</button>' +
+          '<button class="btn btn-ghost" data-act="stPrint" data-id="' + esc(id) + '">اطبع</button>' +
+          '<button class="btn btn-ghost" data-act="stExport" data-id="' + esc(id) + '">Excel</button>' +
           (locked ? '' : '<button class="btn btn-brand" data-act="stApprove" data-id="' + esc(id) + '">اعتمد الجرد</button>') +
         '</div>') +
-        '<div class="card card-pad" style="margin-bottom:12px"><div class="row" style="gap:8px">' +
-          '<input class="input grow" id="stFilter" placeholder="فلتر بالصنف أو القسم">' +
+        '<div class="card card-pad" style="margin-bottom:12px"><div class="row" style="gap:10px;align-items:flex-end">' +
+          '<div class="field grow" style="margin:0"><label>تاريخ الجرد</label>' +
+            (locked ? '<div class="input" style="background:var(--soft)">' + U.dmy(cdMs) + '</div>'
+                    : U.dateField({ id: 'tkDate', value: (t.count_date || '') })) + '</div>' +
+          '<div class="field grow" style="margin:0"><label>فلتر</label>' +
+            '<input class="input" id="stFilter" placeholder="اسم الصنف أو القسم"></div>' +
         '</div></div>' +
         '<div class="card" style="overflow:hidden"><table class="tbl"><thead><tr>' +
           '<th>الصنف</th><th>في النظام</th><th>العدد</th><th>الفرق</th><th>القيمة</th></tr></thead><tbody id="stLines">' +
@@ -194,13 +219,36 @@ window.STOCK = (function () {
           tr.style.display = (!q || (tr.getAttribute('data-name') || '').indexOf(q) >= 0) ? '' : 'none';
         });
       });
-      U.delegate(U.$('#app'), 'change', function (el) {
-        var lid = el.getAttribute('data-count');
+      var df = U.$('#tkDate');
+      if (!locked && df) {
+        // التقويم بتاعنا بيحفظ القيمة على العنصر نفسه، فبنراقبها ونحفظ على طول
+        new MutationObserver(function () {
+          var v = df.getAttribute('data-value') || '';
+          var d = v ? new Date(v) : null;
+          var ds = d ? (d.getFullYear() + '-' + U.pad(d.getMonth() + 1) + '-' + U.pad(d.getDate())) : null;
+          patch('stocktakes', id, { count_date: ds })
+            .then(function () { U.toast('تاريخ الجرد اتحدد', 'ok'); })
+            .catch(function (err) { U.toast('مش قادر أحفظ التاريخ: ' + (err.message || ''), 'bad'); });
+        }).observe(df, { attributes: true, attributeFilter: ['data-value'] });
+      }
+      var grid = U.$('#stLines');
+      if (grid) grid.addEventListener('change', function (ev) {
+        var el = ev.target;
+        var lid = el && el.getAttribute && el.getAttribute('data-count');
         if (!lid) return;
         var line = lines.filter(function (x) { return x.id === lid; })[0];
         var val = el.value === '' ? null : n(el.value);
-        patch('stocktake_lines', lid, { counted_qty: val, diff: val == null ? 0 : val - n(line.system_qty) })
-          .then(function () { U.toast('اتحسب', 'ok'); })
+        var d2 = val == null ? null : val - n(line.system_qty);
+        patch('stocktake_lines', lid, { counted_qty: val, diff: d2 == null ? 0 : d2 })
+          .then(function () {
+            var tr = el.closest('tr');
+            if (tr && tr.children[3]) {
+              tr.children[3].textContent = d2 == null ? '—' : (d2 > 0 ? '+' : '') + U.n(d2);
+              tr.children[3].className = d2 == null ? '' : (d2 === 0 ? 'muted' : (d2 > 0 ? 'up' : 'bad'));
+            }
+            if (tr && tr.children[4]) tr.children[4].textContent = money((d2 || 0) * n(line.unit_cost));
+            U.toast('اتحسب', 'ok');
+          })
           .catch(function (e) { U.toast('مش قادر أحفظ: ' + (e.message || ''), 'bad'); });
       });
     });
@@ -230,7 +278,7 @@ window.STOCK = (function () {
       w.document.write('<html dir="rtl"><head><meta charset="utf-8"><title>ورقة جرد</title>' +
         '<style>body{font-family:Almarai,Arial;padding:18px}table{width:100%;border-collapse:collapse;font-size:13px}' +
         'th,td{border:1px solid #ccc;padding:6px;text-align:right}h1{font-size:18px}</style></head><body>' +
-        '<h1>ورقة جرد — ' + U.dmy(new Date(t.started_at).getTime()) + '</h1>' +
+        '<h1>ورقة جرد — ' + U.dmy(t.count_date ? new Date(t.count_date + 'T12:00:00').getTime() : new Date(t.started_at).getTime()) + '</h1>' +
         '<p>' + esc(t.started_by || '') + '</p><table><thead><tr><th>الصنف</th><th>في النظام</th><th>العدد</th><th>الفرق</th><th>ملاحظة</th></tr></thead><tbody>' + rows + '</tbody></table></body></html>');
       w.document.close(); w.print();
     });
@@ -273,6 +321,42 @@ window.STOCK = (function () {
           }).join('') + '</tbody></table></div>'
           : '<div class="card card-pad">' + U.empty('مفيش موردين لسه', 'users') + '</div>');
       document.getElementById(CUR).innerHTML = body;
+    });
+  }
+
+  function itemForm(row) {
+    var i = row || {};
+    U.modal('<h3 style="margin:0 0 12px;font-size:17px">' + (row ? 'تعديل صنف' : 'صنف جديد') + '</h3>' +
+      '<div class="field"><label>اسم الصنف</label><input class="input" id="itName" value="' + esc(i.name || '') + '" placeholder="لحمة مفرومة"></div>' +
+      '<div class="row" style="gap:10px">' +
+        '<div class="field grow"><label>الوحدة</label><input class="input" id="itUnit" value="' + esc(i.unit || 'كيلو') + '"></div>' +
+        '<div class="field grow"><label>الرصيد</label><input class="input" id="itQty" inputmode="decimal" value="' + (i.qty == null ? '' : i.qty) + '"></div>' +
+      '</div>' +
+      '<div class="row" style="gap:10px">' +
+        '<div class="field grow"><label>سعر الشراء</label><input class="input" id="itCost" inputmode="decimal" value="' + (i.purchase_price == null ? '' : i.purchase_price) + '"></div>' +
+        '<div class="field grow"><label>الحد الأدنى</label><input class="input" id="itLow" inputmode="decimal" value="' + (i.low_at == null ? '' : i.low_at) + '"></div>' +
+      '</div>' +
+      '<div class="row" style="gap:10px">' +
+        '<div class="field grow"><label>القسم</label><input class="input" id="itSection" value="' + esc(i.section || '') + '" placeholder="لحوم / بقالة"></div>' +
+        '<div class="field grow"><label>الباركود</label><input class="input" id="itBarcode" value="' + esc(i.barcode || '') + '"></div>' +
+      '</div>' +
+      '<div class="field"><label>تاريخ الانتهاء</label>' + U.dateField({ id: 'itExp', value: i.expires || '' }) + '</div>' +
+      '<button class="btn btn-brand btn-block" id="itSave">حفظ الصنف</button>', {
+      after: function () {
+        U.on(U.$('#itSave'), 'click', function () {
+          var body = {
+            name: U.val('#itName').trim(), unit: U.val('#itUnit').trim() || 'كيلو',
+            qty: n(U.val('#itQty')), purchase_price: n(U.val('#itCost')), avg_cost: n(U.val('#itCost')),
+            low_at: n(U.val('#itLow')), section: U.val('#itSection').trim() || null,
+            barcode: U.val('#itBarcode').trim() || null, expires: U.val('#itExp') || null
+          };
+          if (!body.name) { U.toast('اكتب اسم الصنف', 'bad'); return; }
+          var p2 = row ? patch('inventory_items', row.id, body)
+                       : put('inventory_items', Object.assign({ id: uid('inv'), restaurant_id: rid(), branch_id: branch() || null }, body));
+          p2.then(function () { U.closeModal(); U.toast('اتحفظ', 'ok'); U.render(); })
+            .catch(function (e) { U.toast('مش قادر أحفظ: ' + (e.message || ''), 'bad'); });
+        });
+      }
     });
   }
 
@@ -503,7 +587,8 @@ window.STOCK = (function () {
         (list.length ? '<div class="card" style="overflow:hidden"><table class="tbl"><thead><tr><th>من</th><th>إلى</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>' +
           list.map(function (t) {
             return '<tr><td>' + esc(t.from_branch || '—') + '</td><td>' + esc(t.to_branch || '—') + '</td>' +
-              '<td><span class="pill ' + (t.status === 'received' ? 'ok' : 'line') + '">' + (t.status === 'received' ? 'اتستلم' : 'في الطريق') + '</span></td>' +
+              '<td><span class="pill ' + (t.status === 'received' ? 'ok' : 'line') + '">' + (t.status === 'received' ? 'اتستلم' : 'في الطريق') + '</span>' +
+                (t.status === 'received' ? '' : ' <button class="btn btn-sm btn-ghost" data-act="trRecv" data-id="' + esc(t.id) + '">استلم</button>') + '</td>' +
               '<td>' + U.dmy(new Date(t.created_at).getTime()) + '</td></tr>';
           }).join('') + '</tbody></table></div>'
           : '<div class="card card-pad">' + U.empty('مفيش تحويلات بين الفروع', 'box') + '</div>');
@@ -512,7 +597,12 @@ window.STOCK = (function () {
   }
 
   function wasteView() {
-    get('waste_entries', 'select=*&restaurant_id=' + SB.eq(rid()) + '&deleted_at=is.null&order=recorded_at.desc&limit=60').then(function (list) {
+    Promise.all([
+      get('waste_entries', 'select=*&restaurant_id=' + SB.eq(rid()) + '&deleted_at=is.null&order=recorded_at.desc&limit=60'),
+      items()
+    ]).then(function (res) {
+      var list = res[0] || [], inv = res[1] || [];
+      var nm = {}; inv.forEach(function (i) { nm[i.id] = i.name + (i.unit ? ' · ' + i.unit : ''); });
       var total = list.reduce(function (s, w) { return s + n(w.cost); }, 0);
       var body = '<div class="kpis" style="grid-template-columns:repeat(2,1fr)">' +
         kpi('هالك الفترة', money(total), list.length + ' تسجيل') +
@@ -520,7 +610,7 @@ window.STOCK = (function () {
         '<div class="row" style="gap:8px;margin:12px 0"><button class="btn btn-brand" data-act="wasteNew">سجّل هالك</button></div>' +
         (list.length ? '<div class="card" style="overflow:hidden"><table class="tbl"><thead><tr><th>الصنف</th><th>الكمية</th><th>السبب</th><th>التكلفة</th><th>الوقت</th></tr></thead><tbody>' +
           list.map(function (w) {
-            return '<tr><td>' + esc(w.inventory_item_id) + '</td><td>' + U.n(w.qty) + '</td><td>' + esc(w.reason || '—') + '</td>' +
+            return '<tr><td>' + esc(nm[w.inventory_item_id] || w.inventory_item_id) + '</td><td>' + U.n(w.qty) + '</td><td>' + esc(w.reason || '—') + '</td>' +
               '<td>' + money(w.cost) + '</td><td>' + U.when(new Date(w.recorded_at).getTime()) + '</td></tr>';
           }).join('') + '</tbody></table></div>'
           : '<div class="card card-pad">' + U.empty('مفيش هالك مسجل', 'trash') + '</div>');
@@ -551,6 +641,7 @@ window.STOCK = (function () {
         }, 7000);
         if (lastTab === 'takes') takesView();
         else if (lastTab === 'moves') movesView('');
+        else if (lastTab === 'suppliers') suppliersView();
         else if (lastTab === 'po') poView();
         else if (lastTab === 'recipes') recipesView();
         else if (lastTab === 'transfers') transfersView();
@@ -573,6 +664,10 @@ window.STOCK = (function () {
         });
       } }); return; }
       if (a === 'stSuppliers') { U.go('r/inventory'); lastTab = 'suppliers'; setTimeout(function(){ var b=document.querySelector('[data-act="stTab"][data-t="suppliers"]'); if(b) b.click(); }, 60); suppliersView(); return; }
+      if (a === 'stSchedEdit') { scheduleForm(); return; }
+      if (a === 'stCompare') { compareScreen(); return; }
+      if (a === 'stCompareGo') { runCompare(); return; }
+      if (a === 'stItemNew') { itemForm(null); return; }
       if (a === 'supNew') { supplierForm(null); return; }
       if (a === 'supEdit') { get('suppliers', 'select=*&id=' + SB.eq(id)).then(function (r) { supplierForm((r || [])[0]); }); return; }
       if (a === 'poNew') { poNew(); return; }
@@ -580,9 +675,318 @@ window.STOCK = (function () {
       if (a === 'poReceive') { receivePo(id); return; }
       if (a === 'recNew') { recipeForm(null); return; }
       if (a === 'recEdit') { recipeForm(id); return; }
-      if (a === 'trNew') { U.toast('التحويل بيتعمل من فرع لفرع — محتاج فرعين مسجلين', 'bad'); return; }
-      if (a === 'wasteNew') { U.toast('اختار الصنف من قايمة المخزون وسجّل الكمية', 'bad'); return; }
+      if (a === 'trNew') { transferForm(); return; }
+      if (a === 'wasteNew') { wasteForm(); return; }
+      if (a === 'trRecv') { receiveTransfer(id); return; }
+      if (a === 'stExport') { exportSheet(id); return; }
+      if (a === 'stScan') { scanBarcode(); return; }
     });
+  }
+
+  /* ---------------- الهالك ---------------- */
+  function wasteForm() {
+    items().then(function (list) {
+      U.modal('<h3 style="margin:0 0 12px;font-size:17px">تسجيل هالك</h3>' +
+        '<div class="field"><label>الصنف</label><select class="select" id="wItem">' +
+          list.map(function (i) { return '<option value="' + esc(i.id) + '" data-cost="' + n(i.avg_cost || i.purchase_price) + '">' + esc(i.name) + ' · ' + U.n(i.qty) + ' ' + esc(i.unit || '') + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="field"><label>الكمية التالفة</label><input class="input" id="wQty" inputmode="decimal" placeholder="مثال: 2"></div>' +
+        '<div class="field"><label>السبب</label><select class="select" id="wWhy">' +
+          ['تلف', 'انتهاء صلاحية', 'كسر', 'خطأ في التحضير', 'رجوع من العميل'].map(function (r) { return '<option>' + r + '</option>'; }).join('') +
+        '</select></div>' +
+        '<button class="btn btn-brand btn-block" id="wSave">سجّل الهالك</button>', {
+        after: function () {
+          U.on(U.$('#wSave'), 'click', function () {
+            var iid = U.val('#wItem');
+            var opt = document.querySelector('#wItem option[value="' + iid + '"]');
+            var cost = n(opt && opt.getAttribute('data-cost'));
+            var q = n(U.val('#wQty'));
+            if (!q) { U.toast('اكتب الكمية', 'bad'); return; }
+            var it = list.filter(function (x) { return x.id === iid; })[0] || {};
+            put('waste_entries', { id: uid('wst'), restaurant_id: rid(), inventory_item_id: iid, qty: q,
+              reason: U.val('#wWhy'), cost: q * cost, branch_id: branch() || null, recorded_at: new Date().toISOString() })
+              .then(function () {
+                return SB.rpc('stock_move', { p_restaurant: rid(), p_item: iid, p_kind: 'waste', p_qty: q,
+                  p_reason: 'هالك · ' + U.val('#wWhy'), p_ref: null, p_unit_cost: cost, p_branch: branch() || null, p_by: who() });
+              })
+              .then(function () { U.closeModal(); U.toast('الهالك اتسجل · ' + money(q * cost), 'ok'); U.render(); })
+              .catch(function (e) { U.toast('مش قادر أسجل: ' + (e.message || ''), 'bad'); });
+          });
+        }
+      });
+    });
+  }
+
+  /* ---------------- التحويل بين الفروع ---------------- */
+  function transferForm() {
+    Promise.all([
+      items(),
+      get('branches', 'select=*&restaurant_id=' + SB.eq(rid()) + '&order=name.asc')
+    ]).then(function (res) {
+      var list = res[0] || [], brs = res[1] || [];
+      if (brs.length < 2) {
+        U.modal('<h3 style="margin:0 0 8px;font-size:16px">التحويل محتاج فرعين</h3>' +
+          '<p class="small muted" style="margin:0 0 12px">ضيف فرع تاني للمطعم من «إدارة المطعم»، وبعدها تقدر تحوّل مخزون بينهم.</p>' +
+          '<button class="btn btn-ghost btn-block" data-close>تمام</button>');
+        return;
+      }
+      U.modal('<h3 style="margin:0 0 12px;font-size:17px">تحويل بين الفروع</h3>' +
+        '<div class="row" style="gap:10px"><div class="field grow"><label>من فرع</label><select class="select" id="trFrom">' +
+          brs.map(function (b) { return '<option value="' + esc(b.name) + '">' + esc(b.name) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field grow"><label>إلى فرع</label><select class="select" id="trTo">' +
+          brs.map(function (b) { return '<option value="' + esc(b.name) + '">' + esc(b.name) + '</option>'; }).join('') + '</select></div></div>' +
+        '<div class="field"><label>الأصناف</label>' + list.slice(0, 40).map(function (i) {
+          return '<div class="row" style="gap:8px;margin-bottom:6px"><span class="grow small">' + esc(i.name) + '</span>' +
+            '<input class="input" style="width:90px" inputmode="decimal" data-trq="' + esc(i.id) + '" placeholder="كمية"></div>';
+        }).join('') + '</div>' +
+        '<button class="btn btn-brand btn-block" id="trSave">أرسل التحويل</button>', {
+        after: function () {
+          U.on(U.$('#trSave'), 'click', function () {
+            var from = U.val('#trFrom'), to = U.val('#trTo');
+            if (from === to) { U.toast('اختار فرعين مختلفين', 'bad'); return; }
+            var id = uid('trf'), lines = [];
+            Array.prototype.forEach.call(document.querySelectorAll('[data-trq]'), function (el) {
+              var q = n(el.value); if (!q) return;
+              var iid = el.getAttribute('data-trq');
+              var it = list.filter(function (x) { return x.id === iid; })[0] || {};
+              lines.push({ id: uid('trl'), transfer_id: id, restaurant_id: rid(), item_id: iid, item_name: it.name,
+                qty_sent: q, unit_cost: n(it.avg_cost || it.purchase_price) });
+            });
+            if (!lines.length) { U.toast('حدد صنف وكمية', 'bad'); return; }
+            put('stock_transfers', { id: id, restaurant_id: rid(), from_branch: from, to_branch: to, status: 'sent',
+              created_by: who(), created_at: new Date().toISOString() })
+              .then(function () { return put('stock_transfer_lines', lines); })
+              .then(function () {
+                var chain = Promise.resolve();
+                lines.forEach(function (l) {
+                  chain = chain.then(function () {
+                    return SB.rpc('stock_move', { p_restaurant: rid(), p_item: l.item_id, p_kind: 'transfer_out', p_qty: l.qty_sent,
+                      p_reason: 'تحويل إلى ' + to, p_ref: id, p_unit_cost: l.unit_cost, p_branch: from, p_by: who() });
+                  });
+                });
+                return chain;
+              })
+              .then(function () { U.closeModal(); U.toast('التحويل اتبعت', 'ok'); U.render(); })
+              .catch(function (e) { U.toast('مش قادر أحوّل: ' + (e.message || ''), 'bad'); });
+          });
+        }
+      });
+    });
+  }
+
+  function receiveTransfer(id) {
+    get('stock_transfer_lines', 'select=*&transfer_id=' + SB.eq(id)).then(function (lines) {
+      var chain = Promise.resolve();
+      lines.forEach(function (l) {
+        chain = chain.then(function () {
+          return patch('stock_transfer_lines', l.id, { qty_received: l.qty_sent }).then(function () {
+            return SB.rpc('stock_move', { p_restaurant: rid(), p_item: l.item_id, p_kind: 'transfer_in', p_qty: l.qty_sent,
+              p_reason: 'استلام تحويل', p_ref: id, p_unit_cost: l.unit_cost, p_branch: null, p_by: who() });
+          });
+        });
+      });
+      chain.then(function () { return patch('stock_transfers', id, { status: 'received', received_at: new Date().toISOString() }); })
+        .then(function () { U.toast('التحويل اتستلم', 'ok'); U.render(); })
+        .catch(function (e) { U.toast('مش قادر أستلم: ' + (e.message || ''), 'bad'); });
+    });
+  }
+
+  /* ---------------- تصدير ورقة الجرد (يفتح في Excel) ---------------- */
+  function exportSheet(id) {
+    get('stocktake_lines', 'select=*&stocktake_id=' + SB.eq(id) + '&order=item_name.asc').then(function (lines) {
+      var rows = [['الصنف', 'في النظام', 'العدد', 'الفرق', 'القيمة']].concat(lines.map(function (l) {
+        var d = l.counted_qty == null ? '' : n(l.counted_qty) - n(l.system_qty);
+        return [l.item_name, l.system_qty, l.counted_qty == null ? '' : l.counted_qty, d, (d === '' ? '' : d * n(l.unit_cost))];
+      }));
+      var csv = '\ufeff' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'جرد-' + id + '.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      U.toast('الملف نزل — يفتح في Excel', 'ok');
+    });
+  }
+
+  /* ---------------- مسح الباركود من الموبايل ---------------- */
+  function scanBarcode() {
+    U.modal('<h3 style="margin:0 0 4px;font-size:17px">امسح باركود الصنف</h3>' +
+      '<p class="small muted" style="margin:0 0 10px">وجّه الكاميرا ناحية الباركود.</p>' +
+      '<div style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3">' +
+        '<video id="bcVideo" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video></div>' +
+      '<div class="field" style="margin-top:10px"><label>أو اكتب الباركود</label><input class="input" id="bcCode" inputmode="numeric"></div>' +
+      '<div class="row" style="gap:8px;margin-top:10px"><button class="btn btn-brand grow" id="bcGo">تأكيد</button>' +
+      '<button class="btn btn-ghost" data-close>إلغاء</button></div>', {
+      after: function () {
+        var stop = function () {};
+        if (navigator.mediaDevices && window.jsQR) {
+          navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } }).then(function (st) {
+            var v = U.$('#bcVideo'); if (!v) return;
+            v.srcObject = st; v.play();
+            var canvas = document.createElement('canvas');
+            var tick = function () {
+              if (!document.body.contains(v)) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+              if (v.readyState === 4) {
+                canvas.width = v.videoWidth; canvas.height = v.videoHeight;
+                canvas.getContext('2d').drawImage(v, 0, 0);
+                try {
+                  var img = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+                  var code = window.jsQR(img.data, img.width, img.height);
+                  if (code && code.data) { applyBarcode(code.data); st.getTracks().forEach(function (t) { t.stop(); }); return; }
+                } catch (e) {}
+              }
+              requestAnimationFrame(tick);
+            };
+            tick();
+          }).catch(function () {});
+        }
+        U.on(U.$('#bcGo'), 'click', function () { applyBarcode(U.val('#bcCode')); });
+      }
+    });
+  }
+
+  function applyBarcode(code) {
+    var c = String(code || '').trim();
+    if (!c) { U.toast('مفيش كود', 'bad'); return; }
+    items().then(function (list) {
+      var it = list.filter(function (i) { return String(i.barcode || '') === c; })[0];
+      U.closeModal();
+      if (!it) { U.toast('مفيش صنف بالباركود ده', 'bad'); return; }
+      U.toast(it.name + ' · الرصيد ' + U.n(it.qty), 'ok');
+      U.modal('<h3 style="margin:0 0 10px;font-size:16px">' + esc(it.name) + '</h3>' +
+        '<p class="small muted" style="margin:0 0 10px">الرصيد الحالي ' + U.n(it.qty) + ' ' + esc(it.unit || '') + '</p>' +
+        '<div class="field"><label>كمية تدخل المخزن</label><input class="input" id="bcQty" inputmode="decimal" placeholder="0"></div>' +
+        '<button class="btn btn-brand btn-block" id="bcAdd">أضف للمخزون</button>', {
+        after: function () {
+          U.on(U.$('#bcAdd'), 'click', function () {
+            var q = n(U.val('#bcQty'));
+            if (!q) { U.toast('اكتب الكمية', 'bad'); return; }
+            SB.rpc('stock_move', { p_restaurant: rid(), p_item: it.id, p_kind: 'in', p_qty: q,
+              p_reason: 'استلام بالباركود', p_ref: null, p_unit_cost: n(it.avg_cost || it.purchase_price), p_branch: branch() || null, p_by: who() })
+              .then(function () { U.closeModal(); U.toast('اتضاف ' + U.n(q) + ' ' + (it.unit || ''), 'ok'); U.render(); })
+              .catch(function (e) { U.toast('مش قادر أضيف: ' + (e.message || ''), 'bad'); });
+          });
+        }
+      });
+    });
+  }
+
+  /* ---------------- الجرد المجدول ---------------- */
+  function nextDate(from, cadence, everyDays) {
+    var d = new Date(from.getTime());
+    if (cadence === 'weekly') d.setDate(d.getDate() + 7);
+    else if (cadence === 'monthly') d.setMonth(d.getMonth() + 1);
+    else if (cadence === 'yearly') d.setFullYear(d.getFullYear() + 1);
+    else d.setDate(d.getDate() + (Number(everyDays) || 30));
+    return d;
+  }
+  function dstr(d) { return d.getFullYear() + '-' + U.pad(d.getMonth() + 1) + '-' + U.pad(d.getDate()); }
+
+  function scheduleCard() {
+    get('stocktake_schedules', 'select=*&restaurant_id=' + SB.eq(rid()) + '&order=created_at.desc&limit=1').then(function (rows) {
+      var s = (rows || [])[0] || null;
+      var box = U.$('#stSched');
+      if (!box) return;
+      var lbl = { weekly: 'كل أسبوع', monthly: 'كل شهر', yearly: 'كل سنة', custom: 'مخصص' };
+      box.innerHTML = '<div class="card card-pad" style="margin-bottom:12px">' +
+        '<div class="row-between"><div><b style="font-size:14px">جرد مجدول</b>' +
+          '<div class="tiny muted">' + (s ? esc(lbl[s.cadence] || s.cadence) + ' · الجرد الجاي ' + U.dmy(new Date(s.next_date + 'T12:00:00').getTime()) : 'مفيش جدول — الجرد بيتفتح لوحده في الميعاد') + '</div></div>' +
+          (canEdit() ? '<button class="btn btn-sm btn-ghost" data-act="stSchedEdit">' + (s ? 'تعديل' : 'ظبّط') + '</button>' : '') +
+        '</div></div>';
+      // تنبيه الاستحقاق
+      var due = U.$('#stDue');
+      if (due && s && s.active) {
+        var today = dstr(new Date());
+        if (String(s.next_date) <= today) {
+          due.innerHTML = '<div class="card card-pad" style="margin-bottom:12px;background:var(--warn-soft);border-color:transparent">' +
+            '<b style="font-size:14px">الجرد مستحق</b>' +
+            '<p class="small" style="margin:4px 0 10px">ميعاد الجرد المجدول كان ' + U.dmy(new Date(s.next_date + 'T12:00:00').getTime()) + '. ابدأه عشان الأرصدة تفضل مظبوطة.</p>' +
+            '<button class="btn btn-brand btn-sm" data-act="stNew">ابدأ الجرد دلوقتي</button></div>';
+        }
+      }
+    });
+  }
+
+  function scheduleForm() {
+    get('stocktake_schedules', 'select=*&restaurant_id=' + SB.eq(rid()) + '&order=created_at.desc&limit=1').then(function (rows) {
+      var s = (rows || [])[0] || { cadence: 'monthly', every_days: 30, active: true, next_date: dstr(new Date()) };
+      U.modal('<h3 style="margin:0 0 12px;font-size:17px">جرد مجدول</h3>' +
+        '<div class="field"><label>كل قد إيه</label><select class="select" id="scCad">' +
+          ['weekly:كل أسبوع', 'monthly:كل شهر', 'yearly:كل سنة', 'custom:مخصص'].map(function (o) {
+            var p2 = o.split(':');
+            return '<option value="' + p2[0] + '" ' + (s.cadence === p2[0] ? 'selected' : '') + '>' + p2[1] + '</option>';
+          }).join('') + '</select></div>' +
+        '<div class="field" id="scDaysBox" style="display:' + (s.cadence === 'custom' ? 'block' : 'none') + '">' +
+          '<label>كل كام يوم</label><input class="input" id="scDays" inputmode="numeric" value="' + (s.every_days || 30) + '"></div>' +
+        '<div class="field"><label>أول جرد (أو الجاي)</label>' + U.dateField({ id: 'scDate', value: s.next_date || dstr(new Date()) }) + '</div>' +
+        '<button class="btn btn-brand btn-block" id="scSave">حفظ</button>', {
+        after: function () {
+          U.on(U.$('#scCad'), 'change', function (e) {
+            var b2 = U.$('#scDaysBox'); if (b2) b2.style.display = e.target.value === 'custom' ? 'block' : 'none';
+          });
+          U.on(U.$('#scSave'), 'click', function () {
+            var cad = U.val('#scCad');
+            var df2 = U.$('#scDate');
+            var picked = df2 && df2.getAttribute('data-value') ? new Date(df2.getAttribute('data-value')) : new Date();
+            var body = { cadence: cad, every_days: cad === 'custom' ? (n(U.val('#scDays')) || 30) : null,
+              next_date: dstr(picked), active: true };
+            var pr = s.id ? patch('stocktake_schedules', s.id, body)
+                          : put('stocktake_schedules', Object.assign({ id: uid('sch'), restaurant_id: rid(), created_by: who() }, body));
+            pr.then(function () { U.closeModal(); U.toast('الجدول اتحفظ', 'ok'); U.render(); })
+              .catch(function (e) { U.toast('مش قادر أحفظ: ' + (e.message || ''), 'bad'); });
+          });
+        }
+      });
+    });
+  }
+
+  /* ---------------- مقارنة فترتين ---------------- */
+  function compareScreen() {
+    shell('r/stocktake', head('قارن فترتين', 'اختار أي فترتين وشوف الفرق لكل صنف') +
+      '<div class="card card-pad" style="margin-bottom:12px"><div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap">' +
+        '<div class="field" style="margin:0"><label>الفترة الأولى من</label>' + U.dateField({ id: 'cmpA1' }) + '</div>' +
+        '<div class="field" style="margin:0"><label>إلى</label>' + U.dateField({ id: 'cmpA2' }) + '</div>' +
+        '<div class="field" style="margin:0"><label>الفترة التانية من</label>' + U.dateField({ id: 'cmpB1' }) + '</div>' +
+        '<div class="field" style="margin:0"><label>إلى</label>' + U.dateField({ id: 'cmpB2' }) + '</div>' +
+        '<button class="btn btn-brand" data-act="stCompareGo">قارن</button>' +
+      '</div></div><div id="stBody"><div class="card card-pad small muted">اختار الفترتين واضغط قارن.</div></div>');
+    CUR = 'stBody';
+    bind();
+  }
+
+  function runCompare() {
+    function dv(id) { var e = U.$(id); var v = e && e.getAttribute('data-value'); return v ? dstr(new Date(v)) : ''; }
+    var a1 = dv('#cmpA1'), a2 = dv('#cmpA2'), b1 = dv('#cmpB1'), b2 = dv('#cmpB2');
+    if (!a1 || !a2 || !b1 || !b2) { U.toast('حدد الفترتين كاملين', 'bad'); return; }
+    Promise.all([
+      SB.rpc('stocktake_period', { p_restaurant: rid(), p_from: a1, p_to: a2 }),
+      SB.rpc('stocktake_period', { p_restaurant: rid(), p_from: b1, p_to: b2 })
+    ]).then(function (res) {
+      var A = res[0] || [], B = res[1] || [];
+      var ids = {};
+      A.forEach(function (x) { ids[x.item_id] = x; });
+      B.forEach(function (x) { ids[x.item_id] = ids[x.item_id] || x; });
+      var rows = Object.keys(ids).map(function (k) {
+        var a = A.filter(function (x) { return x.item_id === k; })[0] || { diff_qty: 0, diff_value: 0 };
+        var b = B.filter(function (x) { return x.item_id === k; })[0] || { diff_qty: 0, diff_value: 0 };
+        return { name: (a.item_name || b.item_name || k), a: n(a.diff_qty), av: n(a.diff_value), b: n(b.diff_qty), bv: n(b.diff_value) };
+      }).sort(function (x, y) { return Math.abs(y.b) - Math.abs(x.b); });
+      var totA = rows.reduce(function (s2, r) { return s2 + r.av; }, 0);
+      var totB = rows.reduce(function (s2, r) { return s2 + r.bv; }, 0);
+      U.$(CUR).innerHTML = '<div class="kpis" style="grid-template-columns:repeat(3,1fr)">' +
+        kpi('فرق الفترة الأولى', money(totA), a1 + ' → ' + a2, totA < 0 ? 'bad' : 'up') +
+        kpi('فرق الفترة التانية', money(totB), b1 + ' → ' + b2, totB < 0 ? 'bad' : 'up') +
+        kpi('التغيير', money(totB - totA), totB < totA ? 'اتحسن' : 'زاد النقص', totB < totA ? 'up' : 'bad') + '</div>' +
+        (rows.length ? '<div class="card" style="overflow:hidden;margin-top:12px"><table class="tbl"><thead><tr>' +
+          '<th>الصنف</th><th>الأولى (كمية)</th><th>الأولى (قيمة)</th><th>التانية (كمية)</th><th>التانية (قيمة)</th><th>التغيير</th></tr></thead><tbody>' +
+          rows.map(function (r) {
+            var d = r.b - r.a;
+            return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + (r.a > 0 ? '+' : '') + U.n(r.a) + '</td><td>' + money(r.av) + '</td>' +
+              '<td>' + (r.b > 0 ? '+' : '') + U.n(r.b) + '</td><td>' + money(r.bv) + '</td>' +
+              '<td class="' + (d < 0 ? 'up' : (d > 0 ? 'bad' : 'muted')) + '">' + (d > 0 ? '+' : '') + U.n(d) + '</td></tr>';
+          }).join('') + '</tbody></table></div>'
+          : '<div class="card card-pad">' + U.empty('مفيش فروق مسجلة في الفترتين', 'box') + '</div>');
+    }).catch(function (e) { U.toast('مش قادر أقارن: ' + (e.message || ''), 'bad'); });
   }
 
   return {
