@@ -73,7 +73,22 @@
       }).catch(function (e) {
         btn.disabled = false;
         var m = String((e && e.message) || '');
-        passScreen(hasPass, /٨/.test(m) ? 'كلمة السر ٨ حروف على الأقل' : /قبل كده/.test(m) ? 'الكلمة متظبطة قبل كده' : 'مش قادر دلوقتي');
+        var st = e && e.status;
+        var body = (e && e.body) || {};
+        var code = body.code || body.error_code || st || '';
+        try { console.warn('[lamma] admin pass error:', code, '|', m); } catch (x) {}
+
+        // الكلمة اتظبطت قبل كده؟ نحول على شاشة إدخال الكلمة
+        if (/قبل كده|already/i.test(m + ' ' + (body.message || ''))) {
+          return passScreen(true, 'الكلمة متظبطة قبل كده — اكتبها في خانة كلمة السر');
+        }
+        if (/٨|8/.test(m)) return passScreen(hasPass, 'كلمة السر ٨ حروف على الأقل');
+        if (/مسموح|دعم لمّة|42501/.test(m) || st === 403) return passScreen(hasPass, 'مش مسموح');
+        if (/لازم تسجل|28000/.test(m) || st === 401) return passScreen(hasPass, 'انتهت الجلسة، سجّل دخول تاني');
+
+        // أي رسالة عربية من السيرفر بنعرضها زي ما هي بدل ما نخبيها
+        var arabic = /[\u0600-\u06FF]/.test(m);
+        passScreen(hasPass, arabic ? m : 'مش قادر دلوقتي (' + (code || 'خطأ') + ')');
       });
     });
   }
