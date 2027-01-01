@@ -1128,6 +1128,92 @@
   });
 
   /* ---------------- الراوتر ---------------- */
+
+  /* ---------------- مساعد المطعم: أرقامه هو + سؤال وجواب ---------------- */
+  function assistCtx() {
+    var r = rest() || {};
+    return {
+      orders: DB.where('orders', function (o) { return o.restaurantId === r.id; }),
+      menu: r.menu || [],
+      inventory: DB.where('inventory', function (i) { return i.restaurantId === r.id; }),
+      bookings: DB.where('bookings', function (b) { return b.restaurantId === r.id; })
+    };
+  }
+
+  function insightCard(x) {
+    var tone = { bad: 'var(--danger-soft)', warn: 'var(--warn-soft)', ok: 'var(--ok-soft)', info: 'var(--surface-2)', empty: 'var(--brand-soft)' }[x.kind] || 'var(--surface-2)';
+    return '<div class="card card-pad" style="background:' + tone + ';border-color:transparent;margin-bottom:10px">' +
+      '<div class="row-between"><b style="font-size:14.5px">' + esc(x.title) + '</b>' +
+        '<span class="pill">' + esc(x.value) + '</span></div>' +
+      '<p class="small" style="margin:6px 0 0">' + esc(x.why) + '</p>' +
+      '<p class="small" style="margin:6px 0 0;color:var(--brand-ink);font-weight:700">اعمل إيه: ' + esc(x.action) + '</p>' +
+    '</div>';
+  }
+
+  // إجابات بدون أي موديل: بتتبني من نفس الأرقام المحسوبة
+  function answerFrom(q, insights) {
+    var t = String(q || '').trim();
+    if (!t) return null;
+    var hit = function (words) { return words.some(function (w) { return t.indexOf(w) >= 0; }); };
+    function pick(kinds, titles) {
+      return insights.filter(function (x) {
+        return (titles && titles.some(function (w) { return x.title.indexOf(w) >= 0; })) || (kinds && kinds.indexOf(x.kind) >= 0);
+      });
+    }
+    var empty = insights.filter(function (x) { return x.kind === 'empty'; })[0];
+    if (empty) return empty.why + '\n\n' + empty.action;
+    var chosen = [];
+    if (hit(['زود', 'أزود', 'اكتر طلبات', 'طلبات أكتر'])) chosen = pick(null, ['أصناف على المنيو ومحدش طلبها', 'أقوى يوم', 'أكتر ساعة', 'متوسط الفاتورة']);
+    else if (hit(['ألغ', 'الغاء', 'إلغاء', 'بيرجع'])) chosen = pick(['bad'], null);
+    else if (hit(['هادي', 'هدوء', 'واقف', 'مفيش طلبات'])) chosen = pick(null, ['أكتر ساعة', 'أقوى يوم']);
+    else if (hit(['بيتباع', 'مش بيتباع', 'المنيو', 'صنف'])) chosen = pick(null, ['أصناف على المنيو ومحدش طلبها', 'أصناف بتتباع', 'أصناف على المنيو وخلصانة']);
+    else if (hit(['مخزون', 'ناقص', 'خلص'])) chosen = pick(null, ['مخزون قرب يخلص', 'أصناف على المنيو وخلصانة']);
+    else if (hit(['فاتورة', 'متوسط', 'فلوس', 'دخل'])) chosen = pick(null, ['متوسط الفاتورة', 'أصناف بتتباع']);
+    else if (hit(['عميل', 'عملاء', 'مارجعوش'])) chosen = pick(null, ['عملاء طلبوا مرة']);
+    else if (hit(['حجز', 'ترابيز', 'طاولات'])) chosen = pick(null, ['حجوزات الأسبوع']);
+    if (!chosen.length) return null;
+    return chosen.map(function (x) { return '• ' + x.title + ': ' + x.why + '\n  اعمل إيه: ' + x.action; }).join('\n\n');
+  }
+
+  var chatLog = [];
+  function assist(p) {
+    var ctx = assistCtx();
+    var insights = ASSIST.build(ctx);
+    var content =
+      '<div class="pagehead"><div><h1>مساعد المطعم</h1><p>أرقامك إنت، مش أرقام عامة · بيتحدث كل ما تفتح الصفحة</p></div></div>' +
+      '<div class="grid2" style="align-items:start">' +
+        '<div class="card card-pad">' +
+          '<div class="row-between" style="margin-bottom:10px"><b style="font-size:15px">اسأل مساعدك</b>' +
+            '<span class="tiny muted">بيجاوب من بيانات مطعمك</span></div>' +
+          '<div id="chatLog" style="max-height:300px;overflow:auto;display:grid;gap:8px;margin-bottom:10px">' +
+            (chatLog.length ? chatLog.map(function (m) {
+              return '<div style="padding:8px 10px;border-radius:12px;background:' + (m.who === 'me' ? 'var(--brand-soft)' : 'var(--surface-2)') + ';white-space:pre-wrap">' + esc(m.text) + '</div>';
+            }).join('') : '<div class="small muted">جرّب تسأل: «أعمل إيه عشان أزود الطلبات؟» أو «إيه اللي مش بيتباع؟»</div>') +
+          '</div>' +
+          '<div class="row" style="gap:8px">' +
+            '<input class="input grow" id="aiQ" placeholder="اكتب سؤالك…">' +
+            '<button class="btn btn-brand" data-act="aiSend">اسأل</button>' +
+          '</div>' +
+          '<p class="tiny muted" style="margin:10px 0 0">المساعد بيرد من أرقام مطعمك بس. لو السؤال برّه البيانات المتاحة، بيقول كده.</p>' +
+        '</div>' +
+        '<div>' + insights.map(insightCard).join('') + '</div>' +
+      '</div>';
+    Staff.shell('r/assist', content);
+    var inp = U.$('#aiQ');
+    if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var b = document.querySelector('[data-act="aiSend"]'); if (b) b.click(); } });
+    U.delegate(U.$('#app'), 'click', function (el) {
+      if (el.getAttribute('data-act') !== 'aiSend') return;
+      var q = (U.val('#aiQ') || '').trim();
+      if (!q) return;
+      var ins = ASSIST.build(assistCtx());
+      var a = answerFrom(q, ins) || 'مفيش عندي بيانات تجاوب على السؤال ده لسه. أقدر أساعدك في: الأصناف اللي مش بتتباع، أحسن وأهدأ وقت، الطلبات الملغية، المخزون اللي قرب يخلص، متوسط الفاتورة، والعملاء اللي مارجعوش.';
+      chatLog.push({ who: 'me', text: q });
+      chatLog.push({ who: 'ai', text: a });
+      U.render();
+    });
+  }
+
+  U.route('r/assist', assist);
   U.route('r/overview', overview);
   U.route('r/board', Staff.board);
   U.route('r/menu', Staff.menu);

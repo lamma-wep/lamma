@@ -33,6 +33,7 @@ window.Staff = (function () {
 
   var NAV = [
     { k: 'r/overview', t: 'نظرة عامة', ic: 'chart' },
+    { k: 'r/assist', t: 'مساعد المطعم', ic: 'star' },
     { k: 'r/board', t: 'الطلبات الحية', ic: 'grid' },
     { k: 'r/menu', t: 'المنيو', ic: 'book' },
     { k: 'r/tables', t: 'الطاولات و QR', ic: 'qr' },
