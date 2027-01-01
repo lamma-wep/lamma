@@ -63,6 +63,11 @@ window.Gate = (function () {
     }
     if (cameFromOAuth) { window.__lammaJustAuthed = false; afterOAuth(); return; }
     // نسخة الموظفين: مفيش شاشة عملاء خالص
+    if (window.U && U.entry && U.entry() === 'rider') {
+      if (Session.get('rider')) { U.go('d/home'); return; }
+      renderRiderEntrance();
+      return;
+    }
     if (window.U && U.entry && U.entry() === 'staff') {
       if (Session.get('restaurant')) { U.go('r/board'); return; }
       renderStaffEntrance();
@@ -114,18 +119,6 @@ window.Gate = (function () {
           '<button class="role" data-act="pick" data-role="guest">' +
             '<div class="ic">' + U.icon('user', 22) + '</div>' +
             '<b>دخول سريع</b><span>اتفرج واطلب من غير ما تسجل</span>' +
-          '</button>' +
-          '<button class="role" data-act="pick" data-role="restaurant">' +
-            '<div class="ic">' + U.icon('store', 22) + '</div>' +
-            '<b>دخول الموظفين والإدارة</b><span>برقم المطعم والرقم السري الشخصي</span>' +
-          '</button>' +
-          '<button class="role" data-act="pick" data-role="owner">' +
-            '<div class="ic">' + U.icon('store', 22) + '</div>' +
-            '<b>حساب المطعم</b><span>دخول المالك أو إنشاء أول مطعم</span>' +
-          '</button>' +
-          '<button class="role" data-act="pick" data-role="rider">' +
-            '<div class="ic">' + U.icon('bike', 22) + '</div>' +
-            '<b>المناديب</b><span>الطلبات المتاحة والتوصيل والحساب الأسبوعي</span>' +
           '</button>' +
         '</div>' +
         '<div class="note" id="gateNote">كل الصفحات في برنامج واحد. بياناتك بتتحفظ على جهازك.</div>' +
@@ -234,6 +227,34 @@ window.Gate = (function () {
      رقم المطعم + كود الموظف + كلمة السر. الكود بيتحقق من صف الموظف في قاعدة
      البيانات، والقراءة محتاجة حساب المطعم داخل الجهاز — لو مش موجود بنطلبه
      في نفس الشاشة قبل ما نكمل. */
+  /* ---------------- دخول المناديب (بورتال لوحده) ---------------- */
+  function renderRiderEntrance() {
+    document.body.setAttribute('data-surface', 'gate');
+    U.mount(
+      '<div class="gate"><div class="box">' +
+        '<div class="brandrow" style="margin:0 0 18px"><img src="assets/img/logo.png" alt="لمّة">' +
+          '<div><h1>لمّة</h1><p class="sub">المناديب</p></div></div>' +
+        '<div class="card card-pad">' +
+          '<h3 style="margin:0 0 6px;font-size:17px">دخول المندوب</h3>' +
+          '<p class="small muted" style="margin:0 0 12px">اكتب رقم موبايلك اللي المطعم سجّله بيه.</p>' +
+          '<div class="field"><label>رقم الموبايل</label><input class="input" id="rdPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
+          '<button class="btn btn-brand btn-block" data-act="riderGo">دخول</button>' +
+          '<p class="tiny muted" style="margin:10px 0 0">لو الرقم مش مسجل، كلّم المطعم اللي بتشتغل معاه.</p>' +
+        '</div>' +
+      '</div></div>'
+    );
+    U.delegate(U.$('#app'), 'click', function (el) {
+      if (el.getAttribute('data-act') !== 'riderGo') return;
+      var ph = U.val('#rdPhone').trim();
+      if (!/^0\d{9,10}$/.test(ph)) { U.toast('اكتب رقم موبايل صح', 'bad'); return; }
+      var r = DB.all('riders').filter(function (x) { return String(x.phone || '').replace(/\D/g, '') === ph; })[0];
+      if (!r) { U.toast('الرقم ده مش مسجل كمندوب', 'bad'); return; }
+      if (r.status === 'suspended') { U.toast('حسابك موقوف، كلّم المطعم', 'bad'); return; }
+      Session.set('rider', { role: 'rider', riderId: r.id, name: r.name, restaurantId: r.restaurantId, at: Date.now() });
+      U.go('d/home');
+    });
+  }
+
   function renderStaffEntrance(note) {
     var signed = !!(window.SB && SB.user());
     document.body.setAttribute('data-surface', 'gate');

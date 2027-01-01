@@ -326,9 +326,11 @@ window.U = (function () {
      تفتح الأول، ولو فاضي بنحدده من المسار: /lamma-stuff/ = موظفين. */
   function entry() {
     var c = window.LAMMA_CONFIG || {};
-    if (c.entry === 'staff' || c.entry === 'customer') return c.entry;
+    if (c.entry === 'staff' || c.entry === 'customer' || c.entry === 'rider') return c.entry;
     var p = (location.pathname || '');
-    return /\/lamma-staff(\/|$)/.test(p) ? 'staff' : 'customer';
+    if (/\/lamma-staff(\/|$)/.test(p)) return 'staff';
+    if (/\/lamma-riders(\/|$)/.test(p)) return 'rider';
+    return 'customer';
   }
 
 
