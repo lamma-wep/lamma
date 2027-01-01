@@ -751,6 +751,14 @@ window.Customer = (function () {
       scheduledAt: (c.schedule && c.schedule !== 'now') ? Date.now() + Number(c.schedule) * 60000 : null
     });
 
+    // أول طلب دليفري: العنوان بيتحفظ في الحساب وبيتعدل من «حسابي» بعد كده
+    if (c.type === 'delivery' && addr) {
+      var pr3 = DB.all('profile')[0];
+      if (pr3 && !pr3.address) {
+        DB.patch('profile', pr3.id, { address: addr, addresses: [{ id: 'ad-home', label: 'البيت', text: addr }] });
+        if (DB.saveCustomer) DB.saveCustomer();
+      }
+    }
     if (window.NOTIFY) { NOTIFY.rememberOrder(order.id); NOTIFY.ask(); }
     if (c.type === 'dinein' && tableNo) {
       var t = DB.where('tables', function (x) { return x.restaurantId === r.id && String(x.no) === String(tableNo); })[0];
