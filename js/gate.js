@@ -159,6 +159,7 @@ window.Gate = (function () {
               var back1 = U.returnHash();
               U.setReturnHash('');
               U.go(back1 || 'c/home');
+              if (window.INSTALL) INSTALL.offerOnce();
             })
             .catch(function (e) {
               el.disabled = false;
@@ -375,6 +376,7 @@ window.Gate = (function () {
     var back2 = U.returnHash();
     U.setReturnHash('');
     U.go(back2 || 'c/home');
+    if (window.INSTALL) INSTALL.offerOnce();
   }
 
   function afterOAuth() {
