@@ -245,7 +245,6 @@ window.Gate = (function () {
           '</p>' +
         '</div>' +
         '<button class="btn btn-ghost btn-block" data-act="staffOwner">دخول حساب المطعم (مالك)</button>' +
-        socialButtons() +
         '<div class="tiny muted" style="text-align:center;margin-top:12px">نسخة الموظفين · <a href="' + (window.LAMMA_CUSTOMER_URL || '../') + '" style="color:var(--brand)">تطبيق العملاء</a></div>' +
       '</div></div>'
     );
