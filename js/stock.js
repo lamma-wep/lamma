@@ -42,7 +42,7 @@ window.STOCK = (function () {
      ١) لوحة المخزون: القيمة، النواقص، اللي خلص، اللي قرب ينتهي
      ========================================================================== */
   function hub() {
-    shell('r/inventory', '<div class="pagehead"><div><h1>المخزون والجرد</h1><p>بنجهّز الأرقام…</p></div></div>');
+    shell('r/inventory', '<div class="pagehead"><div><h1>المخزون</h1><p>بنجهّز الأرقام…</p></div></div>');
     items().then(function (list) {
       var value = list.reduce(function (s, i) { return s + n(i.qty) * n(i.avg_cost || i.purchase_price); }, 0);
       var low = list.filter(function (i) { return n(i.qty) > 0 && n(i.low_at) > 0 && n(i.qty) <= n(i.low_at); });
@@ -52,10 +52,9 @@ window.STOCK = (function () {
         var d = Math.ceil((new Date(i.expires).getTime() - Date.now()) / 864e5);
         return d <= 7;
       });
-      var content = head('المخزون والجرد', list.length + ' صنف · ' + (branch() || 'الفرع الرئيسي'),
+      var content = head('المخزون', list.length + ' صنف · ' + (branch() || 'الفرع الرئيسي'),
         '<div class="row" style="gap:8px">' +
-          '<button class="btn btn-brand" data-act="stNew">جرد جديد</button>' +
-          '<button class="btn btn-ghost" data-act="stSuppliers">الموردين</button>' +
+          '<button class="btn btn-brand" data-act="stItemNew">صنف جديد</button>' +
         '</div>') +
         '<div class="kpis" style="grid-template-columns:repeat(4,1fr)">' +
           kpi('قيمة المخزون', money(value), 'بسعر التكلفة') +
@@ -65,7 +64,6 @@ window.STOCK = (function () {
         '</div>' +
         '<div class="chips" style="margin:14px 0">' +
           '<button class="chip on" data-act="stTab" data-t="items">الأصناف</button>' +
-          '<button class="chip" data-act="stTab" data-t="takes">الجرد</button>' +
           '<button class="chip" data-act="stTab" data-t="moves">الحركة</button>' +
           '<button class="chip" data-act="stTab" data-t="po">الشراء</button>' +
           '<button class="chip" data-act="stTab" data-t="recipes">الوصفات والتكلفة</button>' +
@@ -74,9 +72,10 @@ window.STOCK = (function () {
         '</div>' +
         '<div id="stBody">' + itemsTable(list) + '</div>';
       shell('r/inventory', content);
+      CUR = 'stBody';
       bind();
     }).catch(function (e) {
-      shell('r/inventory', head('المخزون والجرد', 'مش قادر أقرا المخزون') +
+      shell('r/inventory', head('المخزون', 'مش قادر أقرا المخزون') +
         '<div class="card card-pad"><b>النت قطع شوية</b><p class="small muted">جرّب تحديث الصفحة.</p></div>');
     });
   }
@@ -107,6 +106,16 @@ window.STOCK = (function () {
     return get('stocktakes', 'select=*&restaurant_id=' + SB.eq(rid()) + '&deleted_at=is.null&order=started_at.desc&limit=30');
   }
 
+  function takeHome() {
+    var content = head('الجرد', 'عدّ الأصناف واعتمد الفروق',
+      '<div class="row" style="gap:8px"><button class="btn btn-brand" data-act="stNew">جرد جديد</button></div>') +
+      '<div id="stBody"><div class="card card-pad small muted">بنجهّز…</div></div>';
+    shell('r/stocktake', content);
+    CUR = 'stBody';
+    takesView();
+    bind();
+  }
+
   function takesView() {
     takesList().then(function (list) {
       var body = list.length ? '<div class="card" style="overflow:hidden"><table class="tbl"><thead><tr>' +
@@ -120,7 +129,7 @@ window.STOCK = (function () {
             '<td><button class="btn btn-sm btn-ghost" data-act="stOpen" data-id="' + esc(t.id) + '">افتح</button></td></tr>';
         }).join('') + '</tbody></table></div>'
         : '<div class="card card-pad">' + U.empty('مفيش جرد لسه — ابدأ جرد جديد', 'box') + '</div>';
-      document.getElementById('stBody').innerHTML = body;
+      document.getElementById(CUR).innerHTML = body;
     });
   }
 
@@ -144,13 +153,13 @@ window.STOCK = (function () {
   function takeScreen(p) {
     var id = (p && p.query && p.query.id) || '';
     if (!id) { U.go('r/inventory'); return; }
-    shell('r/inventory', head('جرد', 'بنجهّز…'));
+    shell('r/stocktake', head('جرد', 'بنجهّز…'));
     Promise.all([
       get('stocktakes', 'select=*&id=' + SB.eq(id)),
       get('stocktake_lines', 'select=*&stocktake_id=' + SB.eq(id) + '&order=item_name.asc')
     ]).then(function (res) {
       var t = (res[0] || [])[0]; var lines = res[1] || [];
-      if (!t) { shell('r/inventory', head('الجرد مش موجود', '')); return; }
+      if (!t) { shell('r/stocktake', head('الجرد مش موجود', '')); return; }
       var counted = lines.filter(function (l) { return l.counted_qty != null; });
       var diffs = lines.filter(function (l) { return l.counted_qty != null && n(l.diff) !== 0; });
       var diffVal = diffs.reduce(function (s, l) { return s + n(l.diff) * n(l.unit_cost); }, 0);
@@ -176,7 +185,7 @@ window.STOCK = (function () {
               '<td class="' + (d === null ? '' : (d === 0 ? 'muted' : (d > 0 ? 'up' : 'bad'))) + '">' + (d === null ? '—' : (d > 0 ? '+' : '') + U.n(d)) + '</td>' +
               '<td>' + money((d === null ? 0 : d) * n(l.unit_cost)) + '</td></tr>';
           }).join('') + '</tbody></table></div>';
-      shell('r/inventory', body);
+      shell('r/stocktake', body);
       bind();
       var f = U.$('#stFilter');
       if (f) U.on(f, 'input', function () {
@@ -246,7 +255,7 @@ window.STOCK = (function () {
             '<td>' + U.when(new Date(m.created_at).getTime()) + '</td></tr>';
         }).join('') + '</tbody></table></div>'
         : '<div class="card card-pad">' + U.empty('مفيش حركة على المخزون لسه', 'box') + '</div>');
-      document.getElementById('stBody').innerHTML = body;
+      document.getElementById(CUR).innerHTML = body;
     });
   }
 
@@ -263,7 +272,7 @@ window.STOCK = (function () {
               '<td><button class="btn btn-sm btn-ghost" data-act="supEdit" data-id="' + esc(s.id) + '">تعديل</button></td></tr>';
           }).join('') + '</tbody></table></div>'
           : '<div class="card card-pad">' + U.empty('مفيش موردين لسه', 'users') + '</div>');
-      document.getElementById('stBody').innerHTML = body;
+      document.getElementById(CUR).innerHTML = body;
     });
   }
 
@@ -305,7 +314,7 @@ window.STOCK = (function () {
               '<td><button class="btn btn-sm btn-ghost" data-act="poOpen" data-id="' + esc(p.id) + '">افتح</button></td></tr>';
           }).join('') + '</tbody></table></div>'
           : '<div class="card card-pad">' + U.empty('مفيش أوامر شراء لسه', 'box') + '</div>');
-      document.getElementById('stBody').innerHTML = body;
+      document.getElementById(CUR).innerHTML = body;
     });
   }
 
@@ -431,7 +440,7 @@ window.STOCK = (function () {
               '<td><button class="btn btn-sm btn-ghost" data-act="recEdit" data-id="' + esc(r.id) + '">تعديل</button></td></tr>';
           }).join('') + '</tbody></table></div>'
           : '<div class="card card-pad">' + U.empty('مفيش وصفات لسه — اربط صنف بمكوّناته', 'book') + '</div>');
-      document.getElementById('stBody').innerHTML = body;
+      document.getElementById(CUR).innerHTML = body;
     });
   }
 
@@ -498,7 +507,7 @@ window.STOCK = (function () {
               '<td>' + U.dmy(new Date(t.created_at).getTime()) + '</td></tr>';
           }).join('') + '</tbody></table></div>'
           : '<div class="card card-pad">' + U.empty('مفيش تحويلات بين الفروع', 'box') + '</div>');
-      document.getElementById('stBody').innerHTML = body;
+      document.getElementById(CUR).innerHTML = body;
     });
   }
 
@@ -515,12 +524,13 @@ window.STOCK = (function () {
               '<td>' + money(w.cost) + '</td><td>' + U.when(new Date(w.recorded_at).getTime()) + '</td></tr>';
           }).join('') + '</tbody></table></div>'
           : '<div class="card card-pad">' + U.empty('مفيش هالك مسجل', 'trash') + '</div>');
-      document.getElementById('stBody').innerHTML = body;
+      document.getElementById(CUR).innerHTML = body;
     });
   }
 
   /* ---------------- ربط الأزرار ---------------- */
   var lastTab = 'items';
+  var CUR = 'stBody';
   function bind() {
     U.delegate(U.$('#app'), 'click', function (el) {
       var a = el.getAttribute('data-act'), id = el.getAttribute('data-id');
@@ -529,11 +539,11 @@ window.STOCK = (function () {
         Array.prototype.forEach.call(document.querySelectorAll('[data-act="stTab"]'), function (b) {
           b.classList.toggle('on', b.getAttribute('data-t') === lastTab);
         });
-        var box = document.getElementById('stBody');
+        var box = document.getElementById(CUR);
         if (box) box.innerHTML = '<div class="card card-pad small muted">بنجهّز…</div>';
         // لو مفيش رد (نت مقطوع أو مش داخل بحساب المطعم) نقول له بوضوح بدل ما يفضل مستني
         setTimeout(function () {
-          var b2 = document.getElementById('stBody');
+          var b2 = document.getElementById(CUR);
           if (b2 && b2.innerText.indexOf('بنجهّز') >= 0) {
             b2.innerHTML = '<div class="card card-pad"><b style="font-size:14px">مش قادر أقرا البيانات</b>' +
               '<p class="small muted" style="margin:6px 0 0">اتأكد إنك داخل بحساب المطعم والنت شغال، وبعدها جرّب تاني.</p></div>';
@@ -576,7 +586,7 @@ window.STOCK = (function () {
   }
 
   return {
-    hub: hub, bind: bind, takesView: takesView, newTake: newTake, takeScreen: takeScreen, approveTake: approveTake, printTake: printTake,
+    hub: hub, bind: bind, takeHome: takeHome, takesView: takesView, newTake: newTake, takeScreen: takeScreen, approveTake: approveTake, printTake: printTake,
     movesView: movesView, suppliersView: suppliersView, supplierForm: supplierForm,
     poView: poView, poNew: poNew, poScreen: poScreen, receivePo: receivePo,
     recipesView: recipesView, recipeForm: recipeForm,

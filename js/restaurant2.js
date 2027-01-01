@@ -1243,7 +1243,10 @@
   U.route('r/tables', tables);
   U.route('r/invoices', invoices);
   U.route('r/inventory', function () { STOCK.hub(); });
-  U.route('r/stocktake', function (p) { STOCK.takeScreen(p); });
+  U.route('r/stocktake', function (p) {
+    if (p && p.query && p.query.id) STOCK.takeScreen(p);
+    else STOCK.takeHome();
+  });
   U.route('r/po', function (p) { STOCK.poScreen(p); });
   U.route('r/staff', staffPage);
   U.route('r/owner', ownerPage);

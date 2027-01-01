@@ -39,6 +39,7 @@ window.Staff = (function () {
     { k: 'r/tables', t: 'الطاولات و QR', ic: 'qr' },
     { k: 'r/invoices', t: 'الفواتير', ic: 'print' },
     { k: 'r/inventory', t: 'المخزون', ic: 'box' },
+    { k: 'r/stocktake', t: 'الجرد', ic: 'check' },
     { k: 'r/owner', t: 'إدارة المطعم', ic: 'users' },
     { k: 'r/offers', t: 'العروض', ic: 'tag' },
     { k: 'r/reviews', t: 'التقييمات', ic: 'star' },
