@@ -479,8 +479,10 @@ window.U = (function () {
   function start() {
     // رجوع من جوجل/فيسبوك: الجلسة بتيجي في اللينك، بنقراها قبل أي حاجة
     try {
-      if (window.SB && SB.oauthFinish && /access_token=/.test(location.hash + location.search)) {
-        if (SB.oauthFinish()) window.__lammaJustAuthed = true;
+      if (window.SB && SB.oauthFinish && /access_token=|error=/.test(location.hash + location.search)) {
+        var r0 = SB.oauthFinish();
+        if (r0 && r0.error) window.__lammaOAuthError = r0.error;
+        else if (r0) window.__lammaJustAuthed = true;
       }
     } catch (e) {}
     window.addEventListener('hashchange', render);

@@ -54,7 +54,11 @@ window.Gate = (function () {
     // رجع من جوجل/فيسبوك؟ نقرا الجلسة، ولو الحساب ناقص بيانات نكمّلها مرة واحدة
     var cameFromOAuth = !!window.__lammaJustAuthed;
     if (!cameFromOAuth) {
-      try { cameFromOAuth = !!(window.SB && SB.oauthFinish && SB.oauthFinish()); } catch (e) {}
+      try {
+        var rr = (window.SB && SB.oauthFinish) ? SB.oauthFinish() : null;
+        if (rr && rr.error) { window.__lammaOAuthError = rr.error; gateTab = 'login'; }
+        else if (rr) cameFromOAuth = true;
+      } catch (e) {}
     }
     if (cameFromOAuth) { window.__lammaJustAuthed = false; afterOAuth(); return; }
     // نسخة الموظفين: مفيش شاشة عملاء خالص
@@ -126,6 +130,13 @@ window.Gate = (function () {
         '<div class="note" id="gateNote">كل الصفحات في برنامج واحد. بياناتك بتتحفظ على جهازك.</div>' +
       '</div></div>'
     );
+    if (window.__lammaOAuthError) {
+      var em = window.__lammaOAuthError;
+      window.__lammaOAuthError = null;
+      var note = U.$('#gateNote');
+      if (note) { note.innerHTML = '<b style="color:var(--bad)">' + U.esc(em) + '</b>'; }
+      setTimeout(function () { U.toast(em, 'bad'); }, 300);
+    }
     U.delegate(U.$('#app'), 'click', function (el) {
       var act = el.getAttribute('data-act');
       if (act === 'gateTab') { gateTab = el.getAttribute('data-tab'); render(); return; }

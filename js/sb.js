@@ -262,17 +262,40 @@ window.SB = (function () {
         '&redirect_to=' + encodeURIComponent(back);
     },
 
-    // بعد رجوع جوجل/فيسبوك: التوكن بيوصل في عنوان الصفحة
+    // بعد رجوع جوجل/فيسبوك: ممكن يرجع توكن، وممكن يرجع خطأ.
+    // لو رجع خطأ بنرجّعه برسالة عربية واضحة بدل ما الشاشة تفضل ساكتة.
     oauthFinish: function () {
       var h = location.hash || '';
       var q = location.search || '';
-      var raw2 = (h.indexOf('access_token') >= 0 ? h : (q.indexOf('access_token') >= 0 ? q : '')).replace(/^[#?]/, '');
-      if (!raw2) return null;
+      var src = (h.length > 1 ? h : (q.length > 1 ? q : '')).replace(/^[#?]/, '');
+      if (!src) return null;
+      if (src.indexOf('access_token') < 0 && src.indexOf('error') < 0) return null;
+
       var out = {};
-      raw2.split('&').forEach(function (kv) {
+      src.split('&').forEach(function (kv) {
         var p2 = kv.split('=');
+        if (!p2[0]) return;
         out[decodeURIComponent(p2[0])] = decodeURIComponent(p2[1] || '');
       });
+
+      function clean() {
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+      }
+
+      if (out.error) {
+        var code = out.error;
+        var desc = out.error_description || '';
+        try { console.warn('[lamma] oauth error:', code, '|', desc); } catch (e) {}
+        var msg =
+          /access_denied/.test(code) ? 'انت قفلت تسجيل الدخول، جرّب تاني.'
+          : /state/.test(code) || /state/.test(desc) ? 'خلص وقت تسجيل الدخول، جرّب تاني من الأول.'
+          : /exchange|server_error|unexpected_failure/.test(code + ' ' + desc) ? 'جوجل مردّش صح دلوقتي، جرّب تاني بعد شوية.'
+          : /provider|not enabled|unsupported/.test(code + ' ' + desc) ? 'تسجيل الدخول ده مش متفعّل دلوقتي.'
+          : 'تسجيل الدخول مكمّلش، جرّب تاني.';
+        clean();
+        return { error: msg, code: code, description: desc };
+      }
+
       if (!out.access_token) return null;
       saveSession({
         access_token: out.access_token,
@@ -280,7 +303,7 @@ window.SB = (function () {
         expires_at: Date.now() + (Number(out.expires_in || 3600) * 1000),
         user: null
       });
-      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+      clean();
       return session;
     },
 
