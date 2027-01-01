@@ -161,5 +161,8 @@ window.ONBOARD = (function () {
     signInScreen();
   }
 
+  // الشاشة دي هي باب المطاعم الجديدة: #/owner
+  if (window.U && U.route) U.route('owner', function () { render(); });
+
   return { render: render, enter: enter };
 })();

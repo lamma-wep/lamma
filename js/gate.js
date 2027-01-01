@@ -281,12 +281,14 @@ window.Gate = (function () {
           '</p>' +
         '</div>' +
         '<button class="btn btn-ghost btn-block" data-act="staffOwner">دخول حساب المطعم (مالك)</button>' +
+        '<button class="btn btn-brand btn-block" style="margin-top:8px" data-act="staffNewRest">مطعم جديد؟ اعمل حساب</button>' +
         '<div class="tiny muted" style="text-align:center;margin-top:12px">نسخة الموظفين · <a href="' + (window.LAMMA_CUSTOMER_URL || '../') + '" style="color:var(--brand)">تطبيق العملاء</a></div>' +
       '</div></div>'
     );
     U.delegate(U.$('#app'), 'click', function (el) {
       var act = el.getAttribute('data-act');
       if (act === 'staffOwner') { ownerSignIn(); return; }
+      if (act === 'staffNewRest') { U.go('owner'); return; }
       if (act === 'staffGo') { staffSignIn(el); return; }
     });
   }
@@ -301,8 +303,10 @@ window.Gate = (function () {
       '<div class="row" style="margin-top:12px">' +
         '<button class="btn btn-brand grow" id="osGo">دخول</button>' +
         '<button class="btn btn-ghost" data-close>إلغاء</button>' +
-      '</div>',
+      '</div>' +
+      '<button class="btn btn-brand btn-block" id="osNew" style="margin-top:10px">مطعم جديد؟ اعمل حساب</button>',
       { after: function () {
+          U.on(U.$('#osNew'), 'click', function () { U.closeModal(); U.go('owner'); });
           U.on(U.$('#osGo'), 'click', function () {
             var ph = U.val('#osPhone').trim(), pw = U.val('#osPass');
             if (!/^0\d{9,10}$/.test(ph)) { U.toast('اكتب رقم موبايل صح', 'bad'); return; }
