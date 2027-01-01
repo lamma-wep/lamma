@@ -1,0 +1,2 @@
+User-agent: *
+Disallow: /lamma-support-7k3q9/
