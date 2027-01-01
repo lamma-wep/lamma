@@ -24,6 +24,157 @@ window.U = (function () {
   function moneyShort(v) { return n(v) + ' ج'; }
 
   function pad(x) { return x < 10 ? '0' + x : String(x); }
+
+  /* ---------------- التاريخ والوقت: شكل واحد في كل الصفحات ---------------- */
+  // يوم/شهر/سنة بأرقام لاتينية: 01/02/2027
+  function dmy(ts) {
+    var d = ts instanceof Date ? ts : new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+  // الساعة ١٢ بأرقام لاتينية: 7:40 م
+  function hm(ts) {
+    var d = ts instanceof Date ? ts : new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    var h = d.getHours();
+    return (h % 12 || 12) + ':' + pad(d.getMinutes()) + ' ' + (h >= 12 ? 'م' : 'ص');
+  }
+  function sameDay(a, b) {
+    var x = new Date(a), y = new Date(b);
+    return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
+  }
+  // الوقت، وقبله التاريخ لو اليوم مختلف
+  function when(ts) {
+    if (ts == null || ts === '') return '';
+    var d = ts instanceof Date ? ts : new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    return sameDay(d, new Date()) ? hm(d) : dmy(d) + ' · ' + hm(d);
+  }
+  // تاريخ بس (للمخزون والعروض)
+  function dateOnly(ts) {
+    if (!ts) return '';
+    var d = ts instanceof Date ? ts : new Date(ts);
+    return isNaN(d.getTime()) ? '' : dmy(d);
+  }
+
+  var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  /* تقويم لمّة: بيفتح جوه الصفحة، بخط الموقع، ومفيهوش أي حاجة من المتصفح */
+  function calendar(opts) {
+    opts = opts || {};
+    var withTime = !!opts.withTime;
+    var cur = opts.value ? new Date(opts.value) : new Date();
+    if (isNaN(cur.getTime())) cur = new Date();
+    var view = new Date(cur.getFullYear(), cur.getMonth(), 1);
+    var picked = opts.value ? new Date(opts.value) : null;
+    var hh = picked ? picked.getHours() : 20;
+    var mm = picked ? picked.getMinutes() : 0;
+
+    var wrap = document.createElement('div');
+    wrap.className = 'modal';
+    // فوق أي نافذة تانية (زي فورم الصنف) عشان التقويم يبان
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:rgba(12,8,4,.45)';
+    function draw() {
+      var y = view.getFullYear(), m = view.getMonth();
+      var first = new Date(y, m, 1).getDay();
+      var days = new Date(y, m + 1, 0).getDate();
+      var cells = '';
+      for (var i = 0; i < first; i++) cells += '<div></div>';
+      for (var d = 1; d <= days; d++) {
+        var iso = y + '-' + pad(m + 1) + '-' + pad(d);
+        var on = picked && picked.getFullYear() === y && picked.getMonth() === m && picked.getDate() === d;
+        cells += '<button type="button" data-d="' + d + '" style="border:0;background:' + (on ? 'var(--brand,#fd591d)' : 'transparent') + ';color:' + (on ? '#fff' : 'inherit') + ';border-radius:10px;padding:8px 0;font:inherit;cursor:pointer">' + d + '</button>';
+      }
+      wrap.innerHTML = '<div class="box" style="background:var(--surface,#fff);color:var(--ink,#111);border-radius:18px;padding:16px;width:min(340px,92vw);box-shadow:0 18px 50px rgba(0,0,0,.25);font-family:inherit">' +
+        '<div class="row-between" style="margin-bottom:10px">' +
+          '<button type="button" class="iconbtn" data-nav="-1">‹</button>' +
+          '<b>' + MONTHS[m] + ' ' + y + '</b>' +
+          '<button type="button" class="iconbtn" data-nav="1">›</button>' +
+        '</div>' +
+        '<div class="cal-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:14px">' +
+          ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'].map(function (x) { return '<div class="tiny muted">' + x + '</div>'; }).join('') +
+          cells +
+        '</div>' +
+        (withTime ? '<div class="row" style="gap:8px;margin-top:12px">' +
+          '<div class="field grow" style="margin:0"><label>الساعة</label><select class="select" id="calH">' +
+            Array.from({ length: 24 }).map(function (_, i) { return '<option value="' + i + '"' + (i === hh ? ' selected' : '') + '>' + (i % 12 || 12) + ' ' + (i < 12 ? 'ص' : 'م') + '</option>'; }).join('') +
+          '</select></div>' +
+          '<div class="field grow" style="margin:0"><label>الدقيقة</label><select class="select" id="calM">' +
+            [0, 15, 30, 45].map(function (x) { return '<option value="' + x + '"' + (x === mm ? ' selected' : '') + '>' + pad(x) + '</option>'; }).join('') +
+          '</select></div></div>' : '') +
+        '<div class="row" style="margin-top:12px;justify-content:space-between">' +
+          '<button type="button" class="btn btn-ghost" data-today>النهاردة</button>' +
+          (opts.clearable ? '<button type="button" class="btn btn-ghost" data-clear>مسح التاريخ</button>' : '') +
+          '<button type="button" class="btn btn-brand" data-ok>تم</button>' +
+        '</div></div>';
+    }
+    function commit() {
+      if (!picked) picked = new Date();
+      if (withTime) { picked.setHours(hh, mm, 0, 0); }
+      else { picked.setHours(12, 0, 0, 0); }
+      opts.onPick(picked);
+      wrap.remove();
+    }
+    draw();
+    document.body.appendChild(wrap);
+    wrap.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t.closest('[data-nav]')) {
+        view = new Date(view.getFullYear(), view.getMonth() + Number(t.closest('[data-nav]').getAttribute('data-nav')), 1); draw(); return;
+      }
+      var dd = t.closest('[data-d]');
+      if (dd) { picked = new Date(view.getFullYear(), view.getMonth(), Number(dd.getAttribute('data-d'))); draw(); return; }
+      if (t.closest('[data-today]')) { picked = new Date(); view = new Date(picked.getFullYear(), picked.getMonth(), 1); draw(); return; }
+      if (t.closest('[data-clear]')) { opts.onPick(null); wrap.remove(); return; }
+      if (t.closest('[data-ok]')) { commit(); return; }
+      if (t === wrap) wrap.remove();
+    });
+    wrap.addEventListener('change', function (e) {
+      if (e.target.id === 'calH') hh = Number(e.target.value);
+      if (e.target.id === 'calM') mm = Number(e.target.value);
+    });
+  }
+
+  /* حقل تاريخ بتاعنا: مربع للقراءة بس + تقويم الموقع */
+  function dateField(opts) {
+    opts = opts || {};
+    var id = opts.id || ('df' + Math.random().toString(36).slice(2, 8));
+    var val = opts.value || '';
+    return '<div class="dfield" id="' + id + '" data-value="' + esc(val) + '" data-time="' + (opts.withTime ? '1' : '') + '" data-clearable="' + (opts.clearable ? '1' : '') + '">' +
+      '<input class="input" readonly data-dtext value="' + esc(val ? (opts.withTime ? when(val) : dateOnly(val)) : '') + '" placeholder="' + (opts.placeholder || 'يوم/شهر/سنة') + '" style="cursor:pointer">' +
+      (opts.clearable ? '<button type="button" class="btn btn-sm btn-ghost" data-dclear>مسح</button>' : '') +
+    '</div>';
+  }
+  function bindDates(root) {
+    (root || document).addEventListener('click', function (e) {
+      var box = e.target.closest ? e.target.closest('.dfield') : null;
+      if (!box) return;
+      if (e.target.closest('[data-dclear]')) {
+        box.setAttribute('data-value', '');
+        var inp0 = box.querySelector('[data-dtext]'); if (inp0) inp0.value = '';
+        return;
+      }
+      if (!e.target.closest('[data-dtext]')) return;
+      calendar({
+        value: box.getAttribute('data-value') || '',
+        withTime: box.getAttribute('data-time') === '1',
+        clearable: box.getAttribute('data-clearable') === '1',
+        onPick: function (d) {
+          box.setAttribute('data-value', d ? d.toISOString() : '');
+          var inp = box.querySelector('[data-dtext]');
+          if (inp) inp.value = d ? (box.getAttribute('data-time') === '1' ? when(d) : dateOnly(d)) : '';
+        }
+      });
+    });
+  }
+  function dateValue(sel) {
+    var box = typeof sel === 'string' ? document.querySelector(sel) : sel;
+    if (!box) return '';
+    var v = box.getAttribute('data-value') || '';
+    return v;
+  }
+
+
   function time(ts) {
     var d = new Date(ts);
     return pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -491,6 +642,7 @@ window.U = (function () {
       }
     } catch (e) {}
     window.addEventListener('hashchange', render);
+    try { bindDates(document.body); } catch (e) {}
     render();
   }
 
@@ -504,6 +656,7 @@ window.U = (function () {
   }
 
   return {
+    dmy: dmy, hm: hm, when: when, dateOnly: dateOnly, calendar: calendar, dateField: dateField, bindDates: bindDates, dateValue: dateValue,
     esc: esc, n: n, money: money, moneyShort: moneyShort, time: time, time12: time12,
     since: since, dateStr: dateStr, dayName: dayName, plural: plural, pad: pad,
     $: $, $$: $$, val: val, on: on, delegate: delegate, clearDelegates: clearDelegates, mount: mount,

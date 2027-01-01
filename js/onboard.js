@@ -132,7 +132,11 @@ window.ONBOARD = (function () {
       role: 'restaurant', staffId: null, name: row.name || '',
       roleName: row.role || 'مالك مطعم', restaurantId: row.restaurant_id, owner: true, at: Date.now()
     });
-    return SYNC.pull(null, false).then(function () { DB.rebuild(); U.go('r/board'); });
+    return SYNC.pull(null, false).then(function () {
+      DB.rebuild();
+      DB.setActive(row.restaurant_id);   // بعد المزامنة: المطعم الصح هو اللي مفتوح
+      U.go('r/board');
+    });
   }
 
   // صاحب أكتر من مطعم: يختار واحد بضغطة

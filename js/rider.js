@@ -71,7 +71,7 @@ window.Rider = (function () {
   function avCard(o, r) {
     var rest = DB.restaurant(o.restaurantId) || { name: 'مطعم' };
     return '<div class="rd-card">' +
-      '<div class="top"><span class="pill brand">' + esc(o.code) + '</span>' + U.since(o.createdAt) +
+      '<div class="top"><span class="pill brand">' + esc(o.code) + '</span>' + U.when(o.createdAt) +
         '<span class="fee">' + money(r.perOrder) + '</span></div>' +
       '<h4>' + esc(rest.name) + ' · ' + esc(rest.branch || '') + '</h4>' +
       '<div class="addr">' + U.icon('pin', 13) + ' ' + esc(o.address || 'العنوان مش مكتوب') + '</div>' +
@@ -94,7 +94,7 @@ window.Rider = (function () {
         (list.filter(function (o) { return o.status === 'done'; }).slice(0, 8).map(function (o) {
           var rest = DB.restaurant(o.restaurantId) || { name: 'مطعم' };
           return '<div class="card card-pad" style="margin-bottom:8px"><div class="row-between">' +
-            '<div><b style="font-size:13.5px">' + esc(rest.name) + '</b><div class="tiny muted">' + esc(o.code) + ' · ' + U.since(o.doneAt || o.createdAt) + '</div></div>' +
+            '<div><b style="font-size:13.5px">' + esc(rest.name) + '</b><div class="tiny muted">' + esc(o.code) + ' · ' + U.when(o.doneAt || o.createdAt) + '</div></div>' +
             '<span class="pill ok">' + money(r.perOrder) + '</span></div></div>';
         }).join('') || U.empty('لسه مخلصتش توصيلات', 'check')) +
         '<div style="height:20px"></div>' +

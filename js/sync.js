@@ -170,6 +170,24 @@ window.SYNC = (function () {
     schedulePush();
   }
 
+  /* إرسال صفوف جدول: إدخال/تحديث مجمّع، ولو السيرفر رفض الإدخال
+     (زي صف مطعم موجود أصلًا والإدخال مش مسموح) بنحدّثه صف صف. */
+  function sendRows(table, rows) {
+    return SB.insert(table, rows, { resolution: 'resolution=merge-duplicates' }).catch(function (e) {
+      var st = e && e.status;
+      if (st !== 403 && st !== 409) throw e;
+      var chain = Promise.resolve();
+      rows.forEach(function (r) {
+        chain = chain.then(function () {
+          var body = {};
+          Object.keys(r).forEach(function (k) { if (k !== 'id') body[k] = r[k]; });
+          return SB.patch(table, 'id=' + SB.eq(r.id), body);
+        });
+      });
+      return chain;
+    });
+  }
+
   function push() {
     if (!SB.configured()) return Promise.resolve(0);
     var q = (LOCAL.meta.queue || []).slice();
@@ -186,7 +204,7 @@ window.SYNC = (function () {
       chain = chain.then(function () {
         var rows = groups[table].map(function (x) { return x.row; }).filter(Boolean);
         if (!rows.length) return null;
-        return SB.insert(table, rows, { resolution: 'resolution=merge-duplicates' }).then(function () {
+        return sendRows(table, rows).then(function () {
           groups[table].forEach(function (x) { done.push(x); });
         });
       });

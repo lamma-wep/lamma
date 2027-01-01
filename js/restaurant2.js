@@ -54,7 +54,7 @@
         DB.where('waitlist', function (w) { return w.status === 'waiting'; }).map(function (w) {
           return '<div class="row-between card-pad" style="border-bottom:1px solid var(--line)">' +
             '<div><b style="font-size:13.5px">' + esc(w.name) + '</b>' +
-              '<div class="tiny muted">' + U.n(w.people) + ' أفراد · ' + U.since(w.at) + (w.phone ? ' · ' + esc(w.phone) : '') + '</div></div>' +
+              '<div class="tiny muted">' + U.n(w.people) + ' أفراد · ' + U.when(w.at) + (w.phone ? ' · ' + esc(w.phone) : '') + '</div></div>' +
             '<div class="row" style="gap:6px">' +
               '<button class="btn btn-sm btn-brand" data-act="callWait" data-id="' + esc(w.id) + '">نادي</button>' +
               '<button class="btn btn-sm btn-ghost" data-act="dropWait" data-id="' + esc(w.id) + '">شيل</button></div></div>';
@@ -285,7 +285,7 @@
     var content =
       '<div class="pagehead"><div><h1>نظرة عامة</h1><p>كل أرقام المطعم في صفحة واحدة · ' + esc(r.name) + '</p></div>' +
         '<div class="row" style="gap:8px"><a class="btn btn-ghost" href="#/r/inventory">المخزون</a><a class="btn btn-brand" href="#/r/board">الطلبات</a></div></div>' +
-      (pz.paused ? '<div class="card card-pad" style="margin-bottom:12px;background:var(--bad-soft);border-color:transparent"><b style="font-size:13.5px">الطلبات متوقفة مؤقتًا لحد ' + U.time12(pz.to) + '</b></div>' : '') +
+      (pz.paused ? '<div class="card card-pad" style="margin-bottom:12px;background:var(--bad-soft);border-color:transparent"><b style="font-size:13.5px">الطلبات متوقفة مؤقتًا لحد ' + U.when(pz.to) + '</b></div>' : '') +
       '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">' +
         kpi('طلبات النهاردة', U.n(todayOrders.length), U.money(todayOrders.reduce(function (t, o) { return t + o.total; }, 0)) + ' إيراد النهاردة') +
         kpi('إجمالي الطلبات', U.n(orders.length), U.money(weekOrders.reduce(function (t, o) { return t + o.total; }, 0)) + ' آخر ٧ أيام', 'r/invoices') +
@@ -587,7 +587,7 @@
               '<div class="row-between"><b style="font-size:13.5px">' + esc(x.name) + '</b>' +
                 '<span class="pill brand">' + U.icon('star', 12, 0) + ' ' + U.n(x.stars) + '</span></div>' +
               '<div class="small" style="margin-top:4px">' + esc(x.text) + '</div>' +
-              '<div class="tiny muted" style="margin-top:4px">' + esc(x.orderCode) + ' · ' + U.since(x.at) + '</div>' +
+              '<div class="tiny muted" style="margin-top:4px">' + esc(x.orderCode) + ' · ' + U.when(x.at) + '</div>' +
               (x.reply ? '<div class="small" style="margin-top:6px;color:var(--brand-ink)">ردك: ' + esc(x.reply) + '</div>' :
                 '<div class="row" style="gap:6px;margin-top:8px"><input class="input" data-reply="' + esc(x.id) + '" placeholder="اكتب رد" style="height:36px;font-size:13px">' +
                 '<button class="btn btn-sm btn-soft" data-act="reply" data-id="' + esc(x.id) + '">رد</button></div>') +
@@ -600,7 +600,7 @@
               '<div class="row-between"><b style="font-size:13.5px">' + esc(x.name) + '</b>' +
                 '<span class="pill ' + (x.status === 'closed' ? 'ok' : 'bad') + '">' + (x.status === 'closed' ? 'اتقفلت' : 'مفتوحة') + '</span></div>' +
               '<div class="small" style="margin-top:4px">' + esc(x.text) + '</div>' +
-              '<div class="tiny muted" style="margin-top:4px">' + esc(x.orderCode) + ' · ' + U.since(x.at) + '</div>' +
+              '<div class="tiny muted" style="margin-top:4px">' + esc(x.orderCode) + ' · ' + U.when(x.at) + '</div>' +
               (x.status === 'closed' ? '' : '<button class="btn btn-sm btn-ghost" style="margin-top:8px" data-act="closeComplaint" data-id="' + esc(x.id) + '">اتكلمت مع العميل · اقفلها</button>') +
             '</div>';
           }).join('') : '<div class="card-pad">' + U.empty('مفيش شكاوى', 'check') + '</div>') +
@@ -640,14 +640,14 @@
           (function () {
             var pz = DB.pauseState();
             var pz2 = (DB.settings().pause || {});
-            var fmt = function (ts) { return ts ? U.time12(ts) + ' · ' + U.dateStr(ts) : ''; };
+            var fmt = function (ts) { return ts ? U.when(ts) : ''; };
             return (pz.paused
               ? '<div class="pill bad" style="margin-bottom:8px">الطلبات متوقفة لحد ' + fmt(pz.to) + '</div>' +
                 '<button class="btn btn-brand btn-block" data-act="pauseClear">رجّع الطلبات دلوقتي</button>'
               : '<p class="small muted" style="margin:0 0 8px">لو المطبخ زحمة، وقّف الطلبات لفترة وحددها، وترجع لوحدها في ميعادها.</p>' +
                 '<div class="row" style="gap:10px">' +
-                  '<div class="field grow" style="margin:0"><label>من</label><input class="input" type="datetime-local" id="pzFrom" value="' + esc(pz2.from ? new Date(pz2.from - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)) + '"></div>' +
-                  '<div class="field grow" style="margin:0"><label>لحد</label><input class="input" type="datetime-local" id="pzTo" value="' + esc(pz2.to ? new Date(pz2.to - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : new Date(Date.now() + 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)) + '"></div>' +
+                  '<div class="field grow" style="margin:0"><label>الطلبات واقفة من</label>' + U.dateField({ id: 'pzFrom', withTime: true, value: new Date(pz2.from || Date.now()).toISOString() }) + '</div>' +
+                  '<div class="field grow" style="margin:0"><label>وترجع تاني الساعة</label>' + U.dateField({ id: 'pzTo', withTime: true, value: new Date(pz2.to || (Date.now() + 3600000)).toISOString() }) + '</div>' +
                 '</div>' +
                 '<button class="btn btn-brand btn-block" style="margin-top:10px" data-act="pauseUntil">وقّف لحد الميعاد ده</button>');
           })() +
@@ -699,6 +699,20 @@
     });
   }
 
+  // مفتاح الاسم: نفس الحروف مهما اختلفت الكتابة (أ/ا، ى/ي، ة/ه) والمسافات
+  function nameKey(v) {
+    return String(v || '')
+      .replace(/[\u064B-\u0652\u0640]/g, '')   // تشكيل وتطويل
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و')
+      .replace(/ئ/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
   function invForm(id) {
     var it = id ? DB.get('inventory', id) : null;
     U.modal('<h3 style="margin:0 0 12px;font-size:17px">' + (it ? 'تعديل صنف مخزون' : 'صنف مخزون') + '</h3>' +
@@ -711,7 +725,7 @@
         '<div class="field grow"><label>سعر الشراء</label><input class="input" id="ivPrice" inputmode="numeric" value="' + (it ? it.purchasePrice : '') + '"></div>' +
         '<div class="field grow"><label>حد التنبيه</label><input class="input" id="ivLow" inputmode="numeric" value="' + (it ? it.lowAt : 5) + '"></div>' +
       '</div>' +
-      '<div class="field"><label>تاريخ الصلاحية (اختياري)</label><input class="input" id="ivExp" type="date" value="' + esc(it && it.expires ? it.expires : '') + '"></div>' +
+      '<div class="field"><label>تاريخ الصلاحية (اختياري)</label>' + U.dateField({ id: 'ivExp', value: it && it.expires ? it.expires : '', clearable: true }) + '</div>' +
       '<button class="btn btn-brand btn-block" id="ivSave">حفظ</button>', {
       after: function () {
         U.on(U.$('#ivSave'), 'click', function () {
@@ -724,10 +738,32 @@
           var payload = {
             name: name, qty: toNum(qs), unit: U.val('#ivUnit').trim() || 'كجم',
             purchasePrice: ps === '' ? 0 : toNum(ps), lowAt: ls === '' ? 5 : toNum(ls),
-            expires: U.val('#ivExp') || ''
+            expires: (function () { var v = U.dateValue('#ivExp'); return v ? new Date(v).toISOString().slice(0, 10) : ''; })()
           };
-          if (it) DB.patch('inventory', it.id, payload);
-          else DB.add('inventory', Object.assign({ waste: [] }, payload));
+          if (it) { DB.patch('inventory', it.id, payload); U.closeModal(); U.render(); return; }
+          // نفس الصنف موجود؟ الكمية بتتضاف عليه، وسعر الشراء متوسط مرجّح
+          var key = nameKey(name);
+          var same = DB.all('inventory').filter(function (x) {
+            return nameKey(x.name) === key && !x.deleted;
+          })[0];
+          if (same) {
+            var qOld = Number(same.qty) || 0, pOld = Number(same.purchasePrice) || 0;
+            var qNew = Number(payload.qty) || 0, pNew = Number(payload.purchasePrice) || 0;
+            var qTot = qOld + qNew;
+            var price = qTot > 0 ? ((qOld * pOld) + (qNew * pNew)) / qTot : pNew;
+            DB.patch('inventory', same.id, {
+              qty: Math.round(qTot * 1000) / 1000,
+              purchasePrice: Math.round(price * 100) / 100,
+              unit: same.unit || payload.unit,
+              lowAt: payload.lowAt || same.lowAt,
+              expires: payload.expires || same.expires
+            });
+            U.closeModal();
+            U.toast('اتضافت على «' + same.name + '» — الكمية بقت ' + U.n(Math.round(qTot * 1000) / 1000) + ' ' + (same.unit || payload.unit), 'ok');
+            U.render();
+            return;
+          }
+          DB.add('inventory', Object.assign({ waste: [] }, payload));
           U.closeModal(); U.render();
         });
       }
@@ -792,9 +828,9 @@
           '<button class="btn btn-sm btn-brand grow" data-act="clockIn" data-id="' + esc(st.id) + '" ' + (openShift ? 'disabled' : '') + '>تسجيل حضور</button>' +
           '<button class="btn btn-sm grow" data-act="clockOut" data-id="' + esc(st.id) + '" ' + (openShift ? '' : 'disabled') + '>تسجيل انصراف</button>' +
         '</div>' +
-        (openShift ? '<div class="tiny" style="margin-top:8px;color:var(--brand-ink)">في الشغل من ' + U.time12(openShift.in) + '</div>' : '') +
+        (openShift ? '<div class="tiny" style="margin-top:8px;color:var(--brand-ink)">في الشغل من ' + U.when(openShift.in) + '</div>' : '') +
         (att.length ? '<div class="divider"></div>' + att.slice(0, 6).map(function (a) {
-          return '<div class="row-between small" style="padding:3px 0"><span>' + U.dateStr(a.in) + '</span><span class="muted">' + U.time12(a.in) + ' — ' + (a.out ? U.time12(a.out) : 'لسه') + '</span></div>';
+          return '<div class="row-between small" style="padding:3px 0"><span>' + U.dateOnly(a.in) + '</span><span class="muted">' + U.hm(a.in) + ' — ' + (a.out ? U.hm(a.out) : 'لسه') + '</span></div>';
         }).join('') : '<div class="tiny muted" style="margin-top:8px">مفيش تسجيلات حضور لسه</div>') +
       '</div>' +
       '<div class="row" style="margin-top:12px"><button class="btn btn-ghost btn-block" data-close>قفل</button></div>', {
@@ -870,7 +906,7 @@
       '</div>' +
       '<div class="row" style="gap:10px">' +
         '<div class="field grow"><label>كود</label><input class="input" id="ofCode" placeholder="KOSHARY15"></div>' +
-        '<div class="field grow"><label>لحد</label><input class="input" id="ofTo" type="date"></div>' +
+        '<div class="field grow"><label>العرض شغال لحد تاريخ</label>' + U.dateField({ id: 'ofTo', clearable: true }) + '<span class="tiny muted">آخر يوم للعرض</span></div>' +
       '</div>' +
       '<button class="btn btn-brand btn-block" id="ofSave">إضافة</button>', {
       after: function () {
@@ -879,7 +915,7 @@
           if (!t) { U.toast('اكتب عنوان العرض', 'bad'); return; }
           var type = U.val('#ofType'), vs = U.val('#ofValue').trim().replace(',', '.');
           var code = U.val('#ofCode').trim().toUpperCase();
-          var from = new Date().toISOString().slice(0, 10), to = U.val('#ofTo');
+          var from = new Date().toISOString().slice(0, 10), to = (function () { var v = U.dateValue('#ofTo'); return v ? new Date(v).toISOString().slice(0, 10) : ''; })();
           if (type !== 'delivery') {
             if (!NUMRE.test(vs) || Number(vs) <= 0) { U.toast('اكتب قيمة العرض', 'bad'); return; }
             if (type === 'percent' && Number(vs) > 100) { U.toast('النسبة لازم تكون من ١ لـ ١٠٠', 'bad'); return; }
@@ -1052,13 +1088,13 @@
       U.render();
     }
     if (a === 'pauseUntil') {
-      var f = U.val('#pzFrom'), t = U.val('#pzTo');
+      var f = U.dateValue('#pzFrom'), t = U.dateValue('#pzTo');
       var fromTs = f ? new Date(f).getTime() : Date.now();
       var toTs = t ? new Date(t).getTime() : 0;
       if (!toTs) { U.toast('حدد ميعاد الرجوع', 'bad'); return; }
       if (toTs <= fromTs) { U.toast('ميعاد الرجوع لازم يكون بعد البداية', 'bad'); return; }
       DB.setPause(fromTs, toTs);
-      U.toast('الطلبات متوقفة لحد ' + U.time12(toTs), 'ok');
+      U.toast('الطلبات متوقفة لحد ' + U.when(toTs), 'ok');
       U.render();
     }
     if (a === 'pauseClear') { DB.clearPause(); U.toast('الطلبات رجعت', 'ok'); U.render(); }

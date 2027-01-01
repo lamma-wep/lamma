@@ -147,7 +147,7 @@
           '</div><span class="small muted">' + esc(o.code) + '</span></div>' +
           '<div class="small muted" style="margin:6px 0 8px">' +
             (o.type === 'delivery' ? I18N.t('دليفري') + ' · ' + esc(o.address) : o.type === 'pickup' ? I18N.t('استلام') : I18N.t('على الترابيزة') + ' ' + esc(o.tableNo)) +
-            ' · ' + U.since(o.createdAt) + '</div>' +
+            ' · ' + U.when(o.createdAt) + '</div>' +
           '<div class="row-between"><span class="small muted">' + o.items.length + ' أصناف</span><b>' + money(o.total) + '</b></div>' +
           '<div class="row" style="gap:6px;margin-top:10px">' +
             (['new', 'preparing', 'ready'].indexOf(o.status) >= 0 && o.source !== 'seed' ? '<span class="btn btn-sm btn-soft" data-act="addItems" data-id="' + esc(o.id) + '">أضف أصناف</span>' : '') +
@@ -379,7 +379,7 @@
     }
     if (/مفتوح|مقفول|شغال|متوقف/.test(t)) {
       var names = openR.map(function (r) { return r.name; });
-      var extra = pz.paused ? '\nملحوظة: الطلبات متوقفة مؤقتًا لحد ' + U.time12(pz.to) + '.' : '';
+      var extra = pz.paused ? '\nملحوظة: الطلبات متوقفة مؤقتًا لحد ' + U.when(pz.to) + '.' : '';
       return names.length ? 'مفتوح دلوقتي: ' + names.join('، ') + extra : 'مفيش مطاعم مفتوحة دلوقتي.';
     }
     if (/طلبي|فين|حالة/.test(t)) {
@@ -504,7 +504,7 @@
                 return '<option value="' + m + '" ' + (m === mm ? 'selected' : '') + '>' + U.pad(m) + '</option>';
               }).join('') + '</select></div>' +
           '</div>' +
-          '<div class="tiny muted" style="margin-top:8px">وقت البداية بأي دقيقة داخل مواعيد المطعم · دلوقتي ' + U.time12(Date.now()) + '</div>' +
+          '<div class="tiny muted" style="margin-top:8px">وقت البداية بأي دقيقة داخل مواعيد المطعم · دلوقتي ' + U.when(Date.now()) + '</div>' +
         '</div>' +
         '<div class="sec-head"><h2 style="font-size:15px">مدة الحجز</h2></div>' +
         '<div class="chips">' + [[60, 'ساعة'], [90, 'ساعة ونص'], [120, 'ساعتين'], [180, '٣ ساعات']].map(function (d) {

@@ -102,7 +102,9 @@ window.DB = (function () {
 
     // المطعم النشط + إعداداته
     if (!activeId) { try { activeId = localStorage.getItem(LS_ACTIVE) || null; } catch (e) {} }
-    if (!activeId || !state.restaurants.some(function (r) { return r.id === activeId; })) {
+    // المطعم النشط اللي اتحدد (من جلسة صاحب المطعم) بيفضل هو، حتى لو لسه
+    // ما وصلش في القايمة المحلية — القايمة بتتحدث بعد المزامنة.
+    if (!activeId) {
       activeId = state.restaurants.length ? state.restaurants[0].id : null;
     }
     var srow = rows('restaurant_settings').filter(function (s) { return s.restaurant_id === activeId; })[0];

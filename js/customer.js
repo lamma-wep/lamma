@@ -226,7 +226,7 @@ window.Customer = (function () {
       '<div class="photo"><img src="' + esc(r.cover) + '" alt="' + esc(r.name) + '" loading="lazy">' +
         (function () {
           var pz = DB.pauseState();
-          if (r.open && pz.paused) return '<span class="status closed"><span class="dot"></span>' + I18N.t('الطلبات متوقفة لحد') + ' ' + U.time12(pz.to) + '</span>';
+          if (r.open && pz.paused) return '<span class="status closed"><span class="dot"></span>' + I18N.t('الطلبات متوقفة لحد') + ' ' + U.when(pz.to) + '</span>';
           return '<span class="status ' + (r.open ? '' : 'closed') + '"><span class="dot"></span>' + (r.open ? 'مفتوح' : 'مغلق') + '</span>';
         })() +
         '<span class="rate">' + U.icon('star', 12, 0) + ' ' + U.n(r.rating) + '</span>' +
@@ -276,7 +276,7 @@ window.Customer = (function () {
         '<div class="row-between"><h1>' + esc(r.name) + '</h1>' +
           (function () {
             var pz = DB.pauseState();
-            if (r.open && pz.paused) return '<span class="pill bad"><span class="dot"></span>' + I18N.t('الطلبات متوقفة لحد') + ' ' + U.time12(pz.to) + '</span>';
+            if (r.open && pz.paused) return '<span class="pill bad"><span class="dot"></span>' + I18N.t('الطلبات متوقفة لحد') + ' ' + U.when(pz.to) + '</span>';
             return '<span class="pill ' + (r.open ? 'ok' : 'bad') + '"><span class="dot"></span>' + (r.open ? 'مفتوح' : 'مغلق') + '</span>';
           })() + '</div>' +
         '<p class="sub">' + esc(r.kind) + ' · ' + esc(r.area) + '</p>' +
@@ -443,7 +443,7 @@ window.Customer = (function () {
     if (!rest) { scanMsg('المطعم ده مش موجود على لمّة', true); return false; }
     if (rest.open === false) { scanMsg(rest.name + ' مقفول دلوقتي', true); return false; }
     var pz = DB.pauseState();
-    if (pz.paused) { scanMsg('الطلبات متوقفة مؤقتًا لحد ' + U.time12(pz.to), true); return false; }
+    if (pz.paused) { scanMsg('الطلبات متوقفة مؤقتًا لحد ' + U.when(pz.to), true); return false; }
     var tb = DB.where('tables', function (t) { return t.restaurantId === rest.id && String(t.no) === String(no); })[0];
     if (!tb) { scanMsg('الطاولة دي مش موجودة في المطعم ده', true); return false; }
     if (tb.status !== 'free') { scanMsg('الطاولة دي مشغولة دلوقتي، كلّم المطعم', true); return false; }
@@ -709,7 +709,7 @@ window.Customer = (function () {
     if (r && r.open === false) { U.toast('المطعم مقفول دلوقتي', 'bad'); return; }
     if (s && s.accepting === false) { U.toast('المطعم مش بيستقبل طلبات دلوقتي', 'bad'); return; }
     var pz0 = DB.pauseState();
-    if (pz0.paused) { U.toast('الطلبات متوقفة لحد ' + U.time12(pz0.to), 'bad'); return; }
+    if (pz0.paused) { U.toast('الطلبات متوقفة لحد ' + U.when(pz0.to), 'bad'); return; }
 
     // القيم من اللي المستخدم شايفه في الفورم (مش من الحالة المخزنة)
     var name = (U.$('#cName') ? U.val('#cName') : c.name || '').trim();

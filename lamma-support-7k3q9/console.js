@@ -14,16 +14,16 @@
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function num(n) { return Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 0 }); }
   function money(n) { return num(Math.round(Number(n) || 0)) + ' ج.م'; }
-  function when(v) { try { return new Date(v).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
-  function dayName(iso) { try { return new Date(iso + 'T00:00:00').toLocaleDateString('ar-EG', { weekday: 'short' }); } catch (e) { return ''; } }
-  function h(html) { app.innerHTML = html; }
-  function q(s) { return app.querySelector(s); }
-  function toast(msg, kind) {
-    var d = document.createElement('div');
-    d.className = 'toast ' + (kind || '');
-    d.textContent = msg;
-    toasts.appendChild(d);
-    setTimeout(function () { d.remove(); }, 3200);
+  function when(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    function p2(x) { return x < 10 ? '0' + x : String(x); }
+    var today = new Date();
+    var same = d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
+    var hm = (d.getHours() % 12 || 12) + ':' + p2(d.getMinutes()) + ' ' + (d.getHours() >= 12 ? 'م' : 'ص');
+    var dm = p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear();
+    return same ? hm : dm + ' · ' + hm;
   }
   function fail(e) {
     var m = String((e && e.message) || '');
@@ -120,6 +120,41 @@
     { k: 'audit', t: 'السجل' }
   ];
 
+  /* ملفات الإعداد: نشوف إيه اللي متشغّل وإيه اللي لسه */
+  var setupState = null;
+  function probe(fn) {
+    return SB.rpc(fn).then(function () { return true; }).catch(function (e) {
+      var st = e && e.status;
+      if (st === 404) return false;
+      return true;   // موجود بس ردّ برسالة تانية
+    });
+  }
+  function checkSetup(done) {
+    if (setupState) { done(setupState); return; }
+    Promise.all([probe('admin_dashboard'), probe('admin_staff'), SB.rpc('admin_restaurants').then(function (r) { return true; }).catch(function (e) { return e && e.status === 404 ? 'no11' : true; })])
+      .then(function (res) {
+        var missing = [];
+        if (!res[0]) missing.push('ملف لوحة الأرقام (v10)');
+        if (!res[1]) missing.push('ملف الصلاحيات الكاملة (v11)');
+        setupState = missing;
+        done(missing);
+      }).catch(function () { setupState = []; done([]); });
+  }
+  function showBanner(missing) {
+    var old = document.getElementById('setupBar');
+    if (old) old.remove();
+    if (!missing || !missing.length) return;
+    var d = document.createElement('div');
+    d.id = 'setupBar';
+    d.className = 'panel';
+    d.style.cssText = 'border-color:#f0c9a8;background:#fdf3e3;margin-bottom:14px';
+    d.innerHTML = '<b>الإعداد لسه مش كامل</b>' +
+      '<p class="small" style="margin:6px 0 0">الأقسام دي مش هتشتغل غير لما يتشغّل: ' + esc(missing.join(' و ')) + '. ' +
+      'شغّل الملفات في سوبابيز بالترتيب، وبعدين اضغط تحديث.</p>';
+    var view = q('#view');
+    view.parentNode.insertBefore(d, view);
+  }
+
   function shell() {
     h('<div class="app"><aside class="side">' +
       '<div class="brand"><img src="assets/img/logo.png" alt=""><div><b>لمّة</b><span>إدارة المنصة</span></div></div>' +
@@ -142,8 +177,10 @@
   function loading() { q('#view').innerHTML = '<div class="panel"><div class="empty">بجيب البيانات…</div></div>'; }
 
   function render(force) {
+    if (setupState === null) { checkSetup(function () { render(force); }); }
     var btn = q('#nav').querySelector('[data-k="' + section + '"]');
     Array.prototype.forEach.call(q('#nav').children, function (b) { b.classList.toggle('on', b === btn); });
+    showBanner(setupState);
     loading();
     var f = {
       overview: renderOverview, restaurants: renderRestaurants, orders: renderOrders, branches: renderBranches,

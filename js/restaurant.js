@@ -9,7 +9,27 @@ window.Staff = (function () {
   var notifReady = false;
 
   function me() { return Session.get('restaurant') || { name: 'مدير المطعم', title: 'مدير' }; }
-  function rest() { return DB.restaurant((DB.settings() || {}).restaurantId || DB.activeId) || DB.all('restaurants')[0] || null; }
+  // رسالة حفظ واضحة بدل "اتحفظ" الكدابة
+  function saveFail(e) {
+    var m = String((e && e.message) || '');
+    var st = e && e.status;
+    try { console.warn('[lamma-save]', st || '', m); } catch (x) {}
+    if (st === 403 || /row-level security|مصرح|مسموح/i.test(m)) {
+      return 'مش مسموح تحفظ على المطعم ده بالحساب اللي داخل بيه. اتأكد إنك داخل بحساب صاحب المطعم.';
+    }
+    if (st === 0 || /مش قادر أوصل|النت/i.test(m)) {
+      return 'مفيش نت، والحفظ ما وصلش. اللي كتبته لسه في الشاشة — جرّب تحفظ تاني.';
+    }
+    if (st === 409) return 'فيه حاجة متكررة بتمنع الحفظ، جرّب تغيّر الاسم.';
+    if (/[؀-ۿ]/.test(m)) return m;
+    return 'الحفظ ما تمّش، جرّب تاني.';
+  }
+
+  function rest() {
+    var s = (window.Session && Session.get('restaurant')) || {};
+    var id = s.restaurantId || (DB.settings() || {}).restaurantId || DB.activeId;
+    return DB.restaurant(id) || DB.all('restaurants')[0] || null;
+  }
 
   var NAV = [
     { k: 'r/overview', t: 'نظرة عامة', ic: 'chart' },
@@ -201,7 +221,7 @@ window.Staff = (function () {
     else act = '<button class="act muted" data-act="receipt" data-id="' + esc(o.id) + '">إيصال</button>';
 
     return '<div class="ocard ' + (late ? 'late' : '') + '">' +
-      '<div class="ohead"><span class="when">' + U.since(o.createdAt) + '</span>' +
+      '<div class="ohead"><span class="when">' + U.when(o.createdAt) + '</span>' +
         '<span class="code">' + esc(o.code) + '</span>' +
         (late ? '<span class="late-lbl">متأخر</span>' : '') +
         '<button class="iconbtn" style="width:24px;height:24px;border:0;background:transparent;margin-inline-start:auto" data-act="receipt" data-id="' + esc(o.id) + '" aria-label="إيصال">' + U.icon('print', 14) + '</button>' +
@@ -263,12 +283,55 @@ window.Staff = (function () {
     });
   }
 
+  /* اختيار صورة من مكتبة لمّة: بحث + أقسام + شبكة صور */
+  function imgPicker(current, onPick) {
+    var state = { group: '', q: '' };
+    U.modal(
+      '<h3 style="margin:0 0 4px;font-size:17px">صور لمّة الجاهزة</h3>' +
+      '<p class="small muted" style="margin:0 0 10px">صور حقيقية للأكل والمشروبات. اختار اللي يشبه صنفك.</p>' +
+      '<input class="input" id="libQ" placeholder="دوّر: كشري، شاورما، عصير…">' +
+      '<div class="chips" id="libGroups" style="margin:10px 0"></div>' +
+      '<div id="libGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:46vh;overflow:auto"></div>',
+      { after: function () {
+          var groups = U.$('#libGroups'), grid = U.$('#libGrid');
+          function drawGroups() {
+            var gs = [{ k: '', t: 'الكل' }].concat(IMG_LIB.GROUPS.map(function (g) { return { k: g.k, t: g.t }; }));
+            groups.innerHTML = gs.map(function (g) {
+              return '<button type="button" class="chip ' + (state.group === g.k ? 'on' : '') + '" data-g="' + esc(g.k) + '">' + esc(g.t) + '</button>';
+            }).join('');
+          }
+          function drawGrid() {
+            var list = IMG_LIB.search(state.q).filter(function (x) { return !state.group || x.group === state.group; });
+            if (!list.length) { grid.innerHTML = '<div class="small muted" style="padding:12px">مفيش صورة بالاسم ده</div>'; return; }
+            grid.innerHTML = list.map(function (x) {
+              var p = IMG_LIB.path(x.slug);
+              return '<button type="button" data-p="' + p + '" style="border:2px solid ' + (p === current ? 'var(--brand)' : 'transparent') + ';border-radius:12px;overflow:hidden;padding:0;background:none;cursor:pointer">' +
+                '<img src="' + p + '" style="width:100%;height:76px;object-fit:cover;display:block">' +
+                '<div class="tiny" style="padding:4px 2px;text-align:center">' + esc(x.label) + '</div></button>';
+            }).join('');
+          }
+          drawGroups(); drawGrid();
+          U.delegate(groups, 'click', function (el) {
+            var g = el.getAttribute('data-g'); if (g === null) return;
+            state.group = g; drawGroups(); drawGrid();
+          });
+          U.delegate(grid, 'click', function (el) {
+            var b = el.closest('[data-p]'); if (!b) return;
+            onPick(b.getAttribute('data-p')); U.closeModal();
+          });
+          var q = U.$('#libQ');
+          if (q) q.addEventListener('input', function () { state.q = this.value; drawGrid(); });
+        } }
+    );
+  }
+
   function itemForm(catId, itemId) {
     var r = rest();
     var cat = r.menu.filter(function (c) { return c.id === catId; })[0] || r.menu[0];
     var item = itemId ? cat.items.filter(function (i) { return i.id === itemId; })[0] : null;
-    var imgs = ['koshary', 'rice', 'molokhia', 'kebab', 'kofta', 'shish-tawook', 'grilled-chicken', 'grilled-fish', 'pasta-alfredo', 'pasta-arrabbiata', 'pizza-margherita', 'pizza-chicken', 'shawarma', 'shawarma-beef', 'falafel', 'chicken-sandwich', 'kunafa', 'cheesecake', 'carrot-cake', 'rice-pudding', 'lemon-mint', 'mango', 'tea', 'turkish-coffee', 'soft-drink'];
-    var cur = item ? item.img : 'assets/img/koshary.jpg';
+    // الصورة الافتراضية بتيجي من مكتبة لمّة حسب اسم القسم
+    var cur = item ? item.img : IMG_LIB.path(IMG_LIB.guess((cat && cat.name) || '', 'koshary'));
+    var pickedByUser = !!item;
 
     U.modal(
       '<h3 style="margin:0 0 12px;font-size:17px">' + (item ? 'تعديل صنف' : 'صنف جديد') + '</h3>' +
@@ -291,11 +354,12 @@ window.Staff = (function () {
           '<option value="1" ' + (!item || item.available !== false ? 'selected' : '') + '>متاح</option>' +
           '<option value="0" ' + (item && item.available === false ? 'selected' : '') + '>خلص</option></select></div>' +
       '</div>' +
-      '<div class="field"><label>الصورة</label><div class="chips" id="ifImgs">' + imgs.map(function (im) {
-        var p = 'assets/img/' + im + '.jpg';
-        return '<button type="button" data-act="pickImg" data-p="' + p + '" style="flex:0 0 auto;border:2px solid ' + (cur === p ? 'var(--brand)' : 'transparent') + ';border-radius:12px;overflow:hidden;padding:0;width:52px;height:52px">' +
-          '<img src="' + p + '" style="width:100%;height:100%;object-fit:cover"></button>';
-      }).join('') + '</div></div>' +
+      '<div class="field"><label>الصورة</label>' +
+        '<div class="row" style="gap:10px;align-items:center">' +
+          '<img id="ifImgPrev" src="' + esc(cur) + '" style="width:64px;height:64px;object-fit:cover;border-radius:12px;border:1px solid var(--line)">' +
+          '<button type="button" class="btn btn-ghost" data-act="openLib">اختار صورة تانية</button>' +
+          '<span class="tiny muted" id="ifImgName">صورة لمّة الجاهزة</span>' +
+        '</div></div>' +
       '<div class="row" style="margin-top:14px">' +
         '<button class="btn btn-brand grow" id="ifSave">حفظ</button>' +
         '<button class="btn btn-ghost" data-close>إلغاء</button>' +
@@ -304,9 +368,12 @@ window.Staff = (function () {
         after: function () {
           var picked = cur;
           U.delegate(U.$('#modal'), 'click', function (el) {
-            if (el.getAttribute('data-act') === 'pickImg') {
-              picked = el.getAttribute('data-p');
-              U.$$('#ifImgs button').forEach(function (b) { b.style.borderColor = b.getAttribute('data-p') === picked ? 'var(--brand)' : 'transparent'; });
+            if (el.getAttribute('data-act') === 'openLib') {
+              imgPicker(picked, function (p) {
+                picked = p; pickedByUser = true;
+                var prev = U.$('#ifImgPrev'); if (prev) prev.src = p;
+                var nm = U.$('#ifImgName'); if (nm) nm.textContent = 'الصورة اللي اخترتها';
+              });
             }
           });
           U.on(U.$('#ifSave'), 'click', function () {
@@ -328,6 +395,10 @@ window.Staff = (function () {
             };
             var targetCat = U.val('#ifCat');
             var rr = rest();
+            if (!pickedByUser) {
+              var cname = (rr.menu.filter(function (c) { return c.id === targetCat; })[0] || {}).name || '';
+              payload.img = IMG_LIB.path(IMG_LIB.guess(name + ' ' + cname, 'koshary'));
+            }
             var next = DB.clone(rr.menu);
             var dest = next.filter(function (c) { return c.id === targetCat; })[0];
             if (item) {
@@ -342,15 +413,23 @@ window.Staff = (function () {
               });
               if (!placed) dest.items.push(payload);
             } else { payload.id = DB.uid('it'); dest.items.unshift(payload); }
+            var saveBtn = U.$('#ifSave');
+            if (saveBtn) saveBtn.disabled = true;
             DB.patch('restaurants', rr.id, { menu: next });
-            U.closeModal(); U.toast('اتحفظ', 'ok'); U.render();
+            SYNC.push().then(function () {
+              U.closeModal(); U.toast('اتحفظ', 'ok'); U.render();
+            }).catch(function (e) {
+              if (saveBtn) saveBtn.disabled = false;
+              U.toast(saveFail(e), 'bad');
+            });
           });
           if (item) U.on(U.$('#ifDel'), 'click', function () {
             U.confirm('تمسح ' + item.name + ' من المنيو؟', 'امسح', function () {
               var rr = rest(), next = DB.clone(rr.menu);
               next.forEach(function (c) { c.items = c.items.filter(function (i) { return i.id !== item.id; }); });
               DB.patch('restaurants', rr.id, { menu: next });
-              U.closeModal(); U.toast('اتمسح'); U.render();
+              SYNC.push().then(function () { U.closeModal(); U.toast('اتمسح'); U.render(); })
+                .catch(function (e) { U.toast(saveFail(e), 'bad'); });
             }, true);
           });
         }
