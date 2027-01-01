@@ -25,6 +25,8 @@ window.INSTALL = (function () {
   // تسجيل الـservice worker: بيخلي المتصفح يعتبر التطبيق قابل للتثبيت
   function register() {
     if (!('serviceWorker' in navigator)) return;
+    // التسجيل على تطبيق العملاء بس (sw.js موجود في جذر الموقع)
+    if (window.U && U.entry && U.entry() !== 'customer') return;
     try {
       navigator.serviceWorker.register('sw.js').catch(function () {});
     } catch (e) {}
