@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e3281c">
+<title>لمّة — طلب الترابيزة</title>
+<style>
+@font-face{font-family:Tajawal;src:url('/assets/tajawal-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Tajawal;src:url('/assets/tajawal-500.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Tajawal;src:url('/assets/tajawal-700.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Tajawal;src:url('/assets/tajawal-800.woff2') format('woff2');font-weight:800;font-display:swap}
+:root{--red:#e3281c;--deep:#c8201a;--orange:#f58a1f;--cream:#fff7ec;--ink:#1b1310;--soft:#f6e7d3;--line:#ecdcc6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Tajawal,system-ui,sans-serif;background:var(--cream);color:var(--ink);padding-bottom:104px}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,var(--red),var(--orange));color:#fff;padding:14px 16px 16px;border-radius:0 0 22px 22px}
+header .row{display:flex;align-items:center;gap:10px}
+header b{font-size:19px;font-weight:800}
+header .table{margin-inline-start:auto;background:rgba(255,255,255,.22);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+header p{margin:8px 0 0;font-size:13px;opacity:.92}
+.chips{display:flex;gap:8px;overflow:auto;padding:14px 16px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:500}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+section{padding:8px 16px 0}
+h3{font-size:15px;margin:16px 0 8px;font-weight:800;color:#5a4433}
+.item{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px;margin-bottom:10px}
+.item img{width:64px;height:64px;border-radius:14px;object-fit:cover;background:var(--soft);flex:0 0 auto}
+.item .t{flex:1;min-width:0}
+.item .t b{display:block;font-size:14px;font-weight:700}
+.item .t span{font-size:12px;color:#7a6655;display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .t i{font-style:normal;font-weight:800;font-size:14px;color:var(--deep);display:block;margin-top:4px}
+.add{border:0;background:var(--red);color:#fff;width:34px;height:34px;border-radius:12px;font-size:20px;line-height:1;font-family:inherit}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{border:1px solid var(--line);background:#fff;color:var(--ink);width:30px;height:30px;border-radius:10px;font-size:17px;font-family:inherit}
+.qty b{min-width:14px;text-align:center;font-size:14px}
+.bar{position:fixed;inset-inline:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;box-shadow:0 -8px 24px rgba(27,19,16,.06)}
+.bar .sum{flex:1;font-size:13px;color:#7a6655}
+.bar .sum b{display:block;font-size:16px;color:var(--ink);font-weight:800}
+.bar button{border:0;background:linear-gradient(135deg,var(--red),var(--orange));color:#fff;font:inherit;font-weight:800;font-size:15px;padding:14px 22px;border-radius:16px}
+.bar button:disabled{opacity:.45}
+.sheet{position:fixed;inset:0;background:rgba(27,19,16,.45);display:none;align-items:flex-end;z-index:20}
+.sheet.on{display:flex}
+.sheet .in{background:var(--cream);width:100%;border-radius:26px 26px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h2{font-size:19px;margin:0 0 4px}
+.sheet p.sub{margin:0 0 14px;font-size:13px;color:#7a6655}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+input,textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:13px 14px;font:inherit;font-size:14px;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+.line{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.line b{font-weight:800}
+.total{display:flex;justify-content:space-between;font-size:16px;font-weight:800;padding:12px 0 4px}
+.sheet .go{width:100%;border:0;margin-top:14px;background:linear-gradient(135deg,var(--red),var(--orange));color:#fff;font:inherit;font-weight:800;font-size:16px;padding:16px;border-radius:16px}
+.sheet .back{width:100%;border:0;background:transparent;color:#7a6655;font:inherit;font-size:14px;padding:12px;margin-top:4px}
+.done{text-align:center;padding:8px 0 4px}
+.done .tick{width:64px;height:64px;border-radius:50%;background:#1f9d55;display:grid;place-items:center;margin:6px auto 12px;box-shadow:0 10px 24px rgba(31,157,85,.28)}
+.done h2{font-size:20px;margin:0 0 6px}
+.done .code{font-size:22px;font-weight:800;color:var(--deep);letter-spacing:.5px}
+.done p{font-size:13px;color:#7a6655;margin:6px 0 0}
+.err{background:#fdecea;color:#b3261e;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:12px;display:none}
+.err.on{display:block}
+.empty{text-align:center;color:#7a6655;font-size:14px;padding:40px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="row"><b id="rname">لمّة</b><span class="table" id="tlabel">ترابيزة —</span></div>
+  <p>اطلب من موبايلك، والطلب بيروح للكاشير على شبكة المطعم على طول.</p>
+</header>
+<div class="chips" id="chips"></div>
+<div id="menu"><div class="empty">بنجهّز المنيو...</div></div>
+
+<div class="bar">
+  <div class="sum"><span id="ccount">السلة فاضية</span><b id="ctotal">0 ج.م</b></div>
+  <button id="open" disabled>راجع الطلب</button>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="in" id="sheetIn"></div>
+</div>
+
+<script src="/lan-page.js"></script>
+</body>
+</html>

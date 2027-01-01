@@ -1,0 +1,375 @@
+/* ==========================================================================
+   لمّة — أدوات الواجهة: رسم، أيقونات، راوتر، ثيم نهاري/ليلي، تنبيهات
+   ========================================================================== */
+window.U = (function () {
+  'use strict';
+
+  /* ---------------- نصوص وأرقام ---------------- */
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  // أرقام لاتينية في كل مكان، بفاصلة آلاف
+  function n(v) {
+    var x = Number(v);
+    if (!isFinite(x)) return '0';
+    var neg = x < 0; x = Math.abs(x);
+    var s = String(Math.round(x * 100) / 100);
+    var parts = s.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-' : '') + parts.join('.');
+  }
+  function money(v) { return (window.I18N && I18N.get() === 'en') ? n(v) + ' EGP' : n(v) + ' ج.م'; }
+  function moneyShort(v) { return n(v) + ' ج'; }
+
+  function pad(x) { return x < 10 ? '0' + x : String(x); }
+  function time(ts) {
+    var d = new Date(ts);
+    return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function time12(ts) {
+    var d = new Date(ts), h = d.getHours();
+    var en = window.I18N && I18N.get() === 'en';
+    var ap = en ? (h >= 12 ? 'PM' : 'AM') : (h >= 12 ? 'م' : 'ص');
+    return (h % 12 || 12) + ':' + pad(d.getMinutes()) + ' ' + ap;
+  }
+  function since(ts) {
+    var m = Math.max(0, Math.round((Date.now() - ts) / 60000));
+    var en = window.I18N && I18N.get() === 'en';
+    if (m < 1) return en ? 'now' : 'دلوقتي';
+    if (m < 60) return en ? n(m) + ' min ago' : 'من ' + n(m) + ' د';
+    var h = Math.round(m / 60);
+    if (h < 24) return en ? n(h) + ' h ago' : 'من ' + n(h) + ' س';
+    return en ? n(Math.round(h / 24)) + ' d ago' : 'من ' + n(Math.round(h / 24)) + ' يوم';
+  }
+  function dateStr(ts) {
+    var d = new Date(ts);
+    return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+  function dayName(iso) {
+    var ar = ['الأحد', 'الاتنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    var en = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    var d = new Date(iso + 'T00:00:00');
+    var useEn = window.I18N && I18N.get() === 'en';
+    return (useEn ? en : ar)[d.getDay()];
+  }
+  function plural(count, one, few, many) {
+    var c = Number(count) || 0;
+    if (c === 1) return one;
+    if (c === 2) return few;
+    if (c >= 3 && c <= 10) return many;
+    return one;
+  }
+
+  /* ---------------- DOM ---------------- */
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function val(sel) { var e = $(sel); return e ? e.value : ''; }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function on(el, ev, fn, opts) { if (el) el.addEventListener(ev, fn, opts); return el; }
+
+  // تفويض أحداث: مستمع واحد لكل جذر، وبيتنضف قبل كل رسم عشان مايتكررش
+  var delegateReg = new WeakMap();
+  function clearDelegates(root) {
+    if (!root) return;
+    var list = delegateReg.get(root) || [];
+    list.forEach(function (x) { root.removeEventListener(x.ev, x.fn); });
+    delegateReg.set(root, []);
+  }
+  function delegate(root, ev, handler) {
+    if (!root) return;
+    var wrapped = function (e) {
+      var el = e.target.closest('[data-act]');
+      if (el && root.contains(el)) handler(el, e);
+    };
+    root.addEventListener(ev, wrapped);
+    var list = delegateReg.get(root) || [];
+    list.push({ ev: ev, fn: wrapped });
+    delegateReg.set(root, list);
+  }
+  function mount(html) {
+    var app = $('#app');
+    clearDelegates(app);
+    app.innerHTML = html;
+    if (window.I18N) I18N.apply(app);
+    window.scrollTo(0, 0);
+    return app;
+  }
+
+  /* ---------------- أيقونات ---------------- */
+  var P = {
+    home: '<path d="M4 20V9.5L12 4l8 5.5V20"/><path d="M9.5 20v-6h5v6"/>',
+    cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h2.2l2.6 12h11l2.2-8.5H6"/>',
+    orders: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+    user: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/>',
+    filter: '<path d="M4 7h16M7 12h10M10 17h4"/>',
+    bell: '<path d="M6.5 10a5.5 5.5 0 1 1 11 0c0 4 1.5 5.5 1.5 5.5H5S6.5 14 6.5 10z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
+    moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    trash: '<path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/>',
+    print: '<path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="7" rx="2"/><path d="M7 16h10v5H7z"/>',
+    qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/>',
+    box: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+    staff: '<circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c1-3.2 3.4-4.8 6.5-4.8S14.5 16.8 15.5 20"/><path d="M17 8.2a3 3 0 1 1 0 5.6M18 15.5c2 .5 3.3 2 3.8 4.5"/>',
+    tag: '<path d="M20.5 12.5 12 21l-9-9 8.5-8.5H20a.5.5 0 0 1 .5.5z"/><circle cx="16.5" cy="7.5" r="1.4"/>',
+    chev: '<path d="m9 6 6 6-6 6"/>',
+    chevDown: '<path d="m6 9 6 6 6-6"/>',
+    back: '<path d="m15 6-6 6 6 6"/>',
+    check: '<path d="m5 13 4 4 10-10"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    phone: '<path d="M6.5 3h3l1.5 4-2 1.5a11 11 0 0 0 5.5 5.5L16 12l4 1.5v3A2.5 2.5 0 0 1 17.5 19C10 18.4 5.6 14 5 6.5A2.5 2.5 0 0 1 6.5 3z"/>',
+    pin: '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.5l3.5 2"/>',
+    bike: '<circle cx="6" cy="17" r="3.2"/><circle cx="18" cy="17" r="3.2"/><path d="M9 17h4l3-6h-3l-2-3H8"/><path d="M14 8h3"/>',
+    store: '<path d="M4 9h16v11H4z"/><path d="M3 9l2-5h14l2 5"/><path d="M9 20v-6h6v6"/>',
+    star: '<path d="m12 3.6 2.6 5.3 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.8z"/>',
+    wallet: '<path d="M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5.5A1.5 1.5 0 0 1 4.5 4H16"/><circle cx="16.5" cy="13" r="1.3"/>',
+    chart: '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5M12.5 16V7M17 16v-8"/>',
+    grid: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
+    gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 7l1.9 1.1M17.9 15.9l1.9 1.1M4.2 17l1.9-1.1M17.9 8.1l1.9-1.1"/>',
+    logout: '<path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M9 8l-4 4 4 4M5 12h9"/>',
+    upload: '<path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v3.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V16"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M19 18v3H6.5"/>',
+    fire: '<path d="M12 3s5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 2.5 0-2 1-5 1-7z"/>',
+    users: '<circle cx="8" cy="8.5" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M2.5 20c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6"/><path d="M15 15.6c2 .2 3.4 1.7 4 4.4"/>'
+  };
+  function icon(name, size, sw) {
+    var p = P[name] || '';
+    return '<svg width="' + (size || 20) + '" height="' + (size || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.8) + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+  }
+  function iconFill(name, size) {
+    var p = P[name] || '';
+    return '<svg width="' + (size || 20) + '" height="' + (size || 20) + '" viewBox="0 0 24 24" fill="currentColor" stroke="none">' + p + '</svg>';
+  }
+
+  /* ---------------- الثيم ---------------- */
+  var THEME_KEY = 'lamma.theme';
+  var theme = {
+    current: function () {
+      var saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+      if (saved === 'dark' || saved === 'light') return saved;
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    },
+    apply: function (mode) {
+      document.documentElement.setAttribute('data-theme', mode);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', mode === 'dark' ? '#101010' : '#fd591d');
+    },
+    set: function (mode) {
+      try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
+      theme.apply(mode);
+      document.dispatchEvent(new CustomEvent('themechange', { detail: mode }));
+    },
+    toggle: function () { theme.set(theme.current() === 'dark' ? 'light' : 'dark'); },
+    init: function () {
+      theme.apply(theme.current());
+      if (window.matchMedia) {
+        var mq = window.matchMedia('(prefers-color-scheme: dark)');
+        var onChange = function () {
+          var saved = null;
+          try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+          if (!saved) theme.apply(mq.matches ? 'dark' : 'light');
+        };
+        if (mq.addEventListener) mq.addEventListener('change', onChange);
+        else if (mq.addListener) mq.addListener(onChange);
+      }
+    },
+    btn: function (extraClass) {
+      var dark = theme.current() === 'dark';
+      return '<button class="iconbtn ' + (extraClass || '') + '" data-act="theme" aria-label="الوضع الليلي">' +
+        icon(dark ? 'sun' : 'moon', 19) + '</button>';
+    }
+  };
+
+  /* ---------------- تنبيهات ---------------- */
+  var audioCtx = null;
+  function unlockAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+  function beep(times) {
+    if (!audioCtx) return;
+    try {
+      var t0 = audioCtx.currentTime;
+      for (var i = 0; i < (times || 2); i++) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.value = i ? 988 : 784;
+        g.gain.setValueAtTime(0.0001, t0 + i * 0.19);
+        g.gain.exponentialRampToValueAtTime(0.16, t0 + i * 0.19 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.19 + 0.16);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0 + i * 0.19); o.stop(t0 + i * 0.19 + 0.18);
+      }
+      window.__lammaBeeps = (window.__lammaBeeps || 0) + 1;
+    } catch (e) {}
+  }
+  var lastToast = { msg: '', at: 0 };
+  function toast(msg, kind) {
+    // نفس التنبيه مرتين في لحظة واحدة = مستمع اتكرر، منعرضهوش مرتين
+    var now = Date.now();
+    if (msg === lastToast.msg && now - lastToast.at < 600) return;
+    lastToast = { msg: msg, at: now };
+    var box = $('#toasts');
+    if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
+    var el = document.createElement('div');
+    el.className = 'toast' + (kind ? ' ' + kind : '');
+    el.textContent = msg;
+    box.appendChild(el);
+    if (window.I18N) I18N.apply(el);   // التنبيهات بتتكتب بعد الرسم، فبتترجم لوحدها
+    setTimeout(function () { el.classList.add('out'); }, 3200);
+    setTimeout(function () { el.remove(); }, 3500);
+  }
+  function nativeNotify(title, body) {
+    try {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'granted') {
+        new Notification(title, { body: body, icon: 'assets/img/logo.png', tag: 'lamma-order' });
+      }
+    } catch (e) {}
+  }
+
+  /* ---------------- مودال ---------------- */
+  var modalEl = null;
+  var modalSeq = 0;
+  function modal(html, opts) {
+    opts = opts || {};
+    var mySeq = ++modalSeq;
+    if (!modalEl) {
+      modalEl = document.createElement('div');
+      modalEl.id = 'modal';
+      document.body.appendChild(modalEl);
+      on(modalEl, 'click', function (e) {
+        if (e.target.closest('[data-close]') || e.target.classList.contains('scrim')) closeModal();
+      });
+    }
+    clearDelegates(modalEl);
+    modalEl.innerHTML = '<div class="scrim"></div><div class="sheetbox' + (opts.wide ? ' wide' : '') + '">' +
+      (opts.wide ? '' : '<div class="grab"></div>') + html + '</div>';
+    modalEl.classList.add('open');
+    if (window.I18N) I18N.apply(modalEl);
+    document.body.style.overflow = 'hidden';
+    if (opts.after) setTimeout(function () { if (mySeq === modalSeq) opts.after(); }, 30);
+    return modalEl;
+  }
+  function closeModal() {
+    if (!modalEl) return;
+    modalSeq++;   // أي after لسه مستني مايشتغلش على مودال اتقفل
+    modalEl.classList.remove('open');
+    modalEl.innerHTML = '';
+    document.body.style.overflow = '';
+  }
+  function confirmBox(text, okLabel, onOk, danger) {
+    modal('<h3 style="margin:0 0 6px;font-size:16px">' + esc(text) + '</h3>' +
+      '<div class="row" style="margin-top:16px">' +
+      '<button class="btn ' + (danger ? 'btn-danger' : 'btn-brand') + ' grow" id="cfmOk">' + esc(okLabel || 'تمام') + '</button>' +
+      '<button class="btn btn-ghost grow" data-close>إلغاء</button></div>', {
+      after: function () {
+        var done = false;
+        on($('#cfmOk'), 'click', function () {
+          if (done) return;
+          done = true;
+          closeModal();
+          onOk && onOk();
+        });
+      }
+    });
+  }
+
+  /* ---------------- راوتر ---------------- */
+  var routes = [];
+  function route(path, fn) {
+    var keys = [];
+    var re = new RegExp('^' + path.replace(/:[a-zA-Z]+/g, function (m) {
+      keys.push(m.slice(1)); return '([^/]+)';
+    }) + '$');
+    routes.push({ re: re, keys: keys, fn: fn, path: path });
+  }
+  function parse() {
+    var raw = (location.hash || '').replace(/^#\/?/, '');
+    if (!raw) return { name: 'gate', params: {} };
+    var parts = raw.split('?');
+    var segs = parts[0].split('/');
+    var query = {};
+    (parts[1] || '').split('&').forEach(function (kv) {
+      if (!kv) return;
+      var p = kv.split('=');
+      query[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || '');
+    });
+    for (var i = 0; i < routes.length; i++) {
+      var m = parts[0].match(routes[i].re);
+      if (m) {
+        var params = { query: query };
+        routes[i].keys.forEach(function (k, idx) { params[k] = decodeURIComponent(m[idx + 1]); });
+        return { name: routes[i].path, fn: routes[i].fn, params: params };
+      }
+    }
+    return { name: '404', params: {} };
+  }
+  var stack = [];
+  function go(path) {
+    var target = '#/' + path;
+    if (target === location.hash) { render(); return; }
+    // نفس الشاشة بمعطيات مختلفة (تاريخ/عدد أفراد/مبلغ) مش خطوة جديدة في الرجوع
+    var curPath = (location.hash || '').split('?')[0];
+    var nextPath = target.split('?')[0];
+    if (curPath && curPath === nextPath) { location.replace(target); return; }
+    if (location.hash) stack.push(location.hash);
+    if (stack.length > 30) stack = stack.slice(-30);
+    location.hash = target;
+  }
+  function back(fallback) {
+    var prev = stack.pop();
+    if (prev && prev !== location.hash) { location.hash = prev; return; }
+    location.hash = '#/' + (fallback || 'c/home');
+  }
+  function render() {
+    var r = parse();
+    if (r.fn) {
+      // كل سطح لازم يكون معاه جلسة، وإلا يرجع لشاشة الدخول
+      var nm = r.name || '';
+      var need = nm.indexOf('r/') === 0 ? 'restaurant' : nm.indexOf('d/') === 0 ? 'rider' : nm.indexOf('c/') === 0 ? 'customer' : null;
+      var has = need && window.Session ? Session.get(need) : true;
+      if (need && !has) {
+        mount('<div style="padding:40px;text-align:center">لازم تدخل الأول. <a href="#/" style="color:var(--brand)">شاشة الدخول</a></div>');
+        setTimeout(function () { location.hash = '#/'; }, 10);
+        return;
+      }
+      r.fn(r.params);
+      return;
+    }
+    if (r.name === 'gate') { window.Gate && window.Gate.render(); return; }
+    mount('<div style="padding:40px;text-align:center">الصفحة مش موجودة. <a href="#/" style="color:var(--brand)">ارجع للبداية</a></div>');
+  }
+  function start() {
+    window.addEventListener('hashchange', render);
+    render();
+  }
+
+  /* ---------------- كروت مشتركة ---------------- */
+  function emptyBox(text, iconName) {
+    return '<div class="empty">' + (iconName ? '<div style="margin-bottom:8px;opacity:.5">' + icon(iconName, 26) + '</div>' : '') + esc(text) + '</div>';
+  }
+  function avatar(name, size) {
+    var ch = (name || '؟').trim().charAt(0);
+    return '<div class="av" style="width:' + (size || 36) + 'px;height:' + (size || 36) + 'px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink);display:grid;place-items:center;font-weight:800;font-size:' + Math.round((size || 36) / 2.4) + 'px">' + esc(ch) + '</div>';
+  }
+
+  return {
+    esc: esc, n: n, money: money, moneyShort: moneyShort, time: time, time12: time12,
+    since: since, dateStr: dateStr, dayName: dayName, plural: plural, pad: pad,
+    $: $, $$: $$, val: val, on: on, delegate: delegate, clearDelegates: clearDelegates, mount: mount,
+    icon: icon, iconFill: iconFill,
+    theme: theme, toast: toast, modal: modal, closeModal: closeModal, confirm: confirmBox,
+    unlockAudio: unlockAudio, beep: beep, nativeNotify: nativeNotify,
+    route: route, go: go, back: back, render: render, start: start, current: parse,
+    empty: emptyBox, avatar: avatar
+  };
+})();

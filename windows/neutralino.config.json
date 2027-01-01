@@ -1,0 +1,32 @@
+{
+  "applicationId": "com.lamma.restaurant",
+  "version": "1.0.0",
+  "defaultMode": "window",
+  "documentRoot": "/www/",
+  "url": "/staff.html",
+  "enableServer": true,
+  "enableNativeAPI": true,
+  "nativeAllowList": [
+    "app.*"
+  ],
+  "modes": {
+    "window": {
+      "title": "لمّة — المطعم",
+      "width": 1200,
+      "height": 840,
+      "minWidth": 900,
+      "minHeight": 600,
+      "icon": "/www/icon-192.png",
+      "enableInspector": false,
+      "resizable": true
+    }
+  },
+  "cli": {
+    "binaryName": "lamma-restaurant",
+    "resourcesPath": "/www/",
+    "extensionsPath": "/extensions/",
+    "clientLibrary": "",
+    "binaryVersion": "6.11.0",
+    "clientVersion": "6.11.0"
+  }
+}

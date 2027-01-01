@@ -1,0 +1,243 @@
+/* ==========================================================================
+   لمّة — عميل سوبابيز (REST + Auth) من غير أي مكتبات خارجية.
+   --------------------------------------------------------------------------
+   كل الشبكة بتعدي من هنا: قراءة، كتابة، وتسجيل دخول حساب المطعم.
+   الأخطاء بترجع بالعربي عشان الشاشات تعرضها للمستخدم زي ما هي.
+   ========================================================================== */
+window.SB = (function () {
+  'use strict';
+
+  var CFG = window.LAMMA_CONFIG || {};
+  var BASE = String(CFG.supabaseUrl || '').replace(/\/+$/, '');
+  var KEY = String(CFG.supabaseKey || '');
+  var SK = 'lamma.auth.v1';
+  var TIMEOUT = 15000;
+
+  var session = null;
+  try { session = JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) { session = null; }
+  var listeners = [];
+
+  function configured() { return !!(BASE && KEY); }
+  function notify() {
+    listeners.forEach(function (f) { try { f(session); } catch (e) {} });
+  }
+  function saveSession(s) {
+    session = s || null;
+    try {
+      if (s) localStorage.setItem(SK, JSON.stringify(s));
+      else localStorage.removeItem(SK);
+    } catch (e) {}
+    notify();
+  }
+  function user() { return session && session.user ? session.user : null; }
+  function token() { return session && session.access_token ? session.access_token : ''; }
+
+  function mkErr(message, status, body) {
+    var e = new Error(message);
+    e.status = status || 0;
+    e.body = body || null;
+    return e;
+  }
+  // رسالة عربية مفهومة من رد السيرفر
+  function humanize(status, data) {
+    var m = data && (data.message || data.msg || data.error_description || data.error);
+    if (typeof m !== 'string') m = '';
+    if (status === 401 && /jwt|token|expired/i.test(m)) return 'انتهت الجلسة، سجّل دخول تاني.';
+    if (status === 401) return 'مش مسموح بالعملية دي. سجّل دخول بحساب المطعم.';
+    if (status === 403) return 'الحساب مش مصرح له بالعملية دي.';
+    if (status === 409) return 'البيانات متكررة أو مربوطة بحاجة مش موجودة.';
+    if (status === 404) return 'مش موجود على السيرفر.';
+    if (status === 400 && /email_not_confirmed/i.test(data && data.error_code || '')) return 'لازم تأكد بريدك الأول من الرسالة اللي وصلتك.';
+    if (status === 400 && /invalid.*(credentials|password)|Invalid login/i.test(m)) return 'البريد أو كلمة السر غلط.';
+    if (status === 422) return 'فيه بيانات ناقصة أو مش مقبولة.';
+    if (status >= 500) return 'السيرفر عنده مشكلة دلوقتي، جرّب بعد شوية.';
+    if (m && /row-level security/i.test(m)) return 'الحساب الحالي مش مسموح له يكتب البيانات دي.';
+    return m || ('مشكلة في الاتصال بالسيرفر (' + status + ').');
+  }
+
+  function raw(path, opts) {
+    opts = opts || {};
+    if (!configured()) return Promise.reject(mkErr('مفيش إعدادات سوبابيز في config.js.', 0, null));
+    var url = /^https?:/i.test(path) ? path : BASE + path;
+    var headers = { apikey: KEY, 'Content-Type': 'application/json' };
+    Object.keys(opts.headers || {}).forEach(function (k) { headers[k] = opts.headers[k]; });
+    var tk = token();
+    headers.Authorization = 'Bearer ' + (opts.asAnon || !tk ? KEY : tk);
+    if (opts.prefer) headers.Prefer = opts.prefer;
+    var ctrl = null, timer = null;
+    if (window.AbortController) { ctrl = new AbortController(); timer = setTimeout(function () { ctrl.abort(); }, opts.timeout || TIMEOUT); }
+    return fetch(url, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      if (timer) clearTimeout(timer);
+      return r.text().then(function (txt) {
+        var data = null;
+        if (txt) { try { data = JSON.parse(txt); } catch (e) { data = txt; } }
+        if (!r.ok) throw mkErr(humanize(r.status, data), r.status, data);
+        return data;
+      });
+    }).catch(function (e) {
+      if (timer) clearTimeout(timer);
+      if (e && e.name === 'AbortError') throw mkErr('السيرفر مش بيرد، اتأكد من النت وجرّب تاني.', 0, null);
+      if (e && e.status) throw e;
+      throw mkErr('مش قادر أوصل للسيرفر، اتأكد من النت.', 0, null);
+    });
+  }
+
+
+  /* ---------------- الهوية من رقم الموبايل ----------------
+     سوبابيز بيتعامل بالإيميل، فبنحوّل الرقم لإيميل ثابت مش ظاهر للمستخدم:
+     01012345678  ->  201012345678@phone.lamma.app
+     مفيش رسائل SMS ولا تكلفة، والمستخدم بيشوف "رقم الموبايل" و"كلمة السر" بس. */
+  function normPhone(v) {
+    var d = String(v == null ? '' : v).replace(/[^0-9]/g, '');
+    if (!d) return '';
+    if (d.indexOf('00') === 0) d = d.slice(2);
+    if (d.charAt(0) === '0') d = '20' + d.slice(1);       // 01xxxxxxxxx → 201xxxxxxxxx
+    else if (d.length === 10 && d.charAt(0) === '1') d = '20' + d;
+    return d;
+  }
+  function phoneEmail(v) {
+    var n = normPhone(v);
+    return n ? n + '@phone.lamma.app' : '';
+  }
+
+  /* ---------------- REST ---------------- */
+  function q(v) { return encodeURIComponent(v); }
+
+  var api = {
+    configured: configured,
+    base: BASE,
+
+    get: function (table, query) {
+      return raw('/rest/v1/' + table + (query ? '?' + query : ''), { method: 'GET' });
+    },
+    insert: function (table, rows, opts) {
+      opts = opts || {};
+      return raw('/rest/v1/' + table, {
+        method: 'POST',
+        body: rows,
+        prefer: (opts.return ? 'return=representation' : 'return=minimal') + (opts.resolution ? ',' + opts.resolution : '')
+      });
+    },
+    patch: function (table, filter, changes) {
+      return raw('/rest/v1/' + table + '?' + filter, {
+        method: 'PATCH',
+        body: changes,
+        prefer: 'return=minimal'
+      });
+    },
+    del: function (table, filter) {
+      return raw('/rest/v1/' + table + '?' + filter, { method: 'DELETE', prefer: 'return=minimal' });
+    },
+    rpc: function (fn, args) {
+      return raw('/rest/v1/rpc/' + fn, { method: 'POST', body: args || {} });
+    },
+    eq: function (v) { return 'eq.' + q(v); },
+
+    /* ---------------- Auth ---------------- */
+    session: function () { return session; },
+    user: user,
+    token: token,
+    onAuth: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (x) { return x !== fn; }); }; },
+
+    signIn: function (email, password) {
+      return raw('/auth/v1/token?grant_type=password', {
+        method: 'POST', body: { email: email, password: password }, asAnon: true
+      }).then(function (d) {
+        if (!d || !d.access_token) throw mkErr('الدخول مافيش رد صح، جرّب تاني.', 0, d);
+        saveSession({
+          access_token: d.access_token,
+          refresh_token: d.refresh_token,
+          expires_at: Date.now() + ((d.expires_in || 3600) * 1000),
+          user: d.user || null
+        });
+        return session;
+      });
+    },
+
+    signUp: function (email, password) {
+      return raw('/auth/v1/signup', {
+        method: 'POST', body: { email: email, password: password }, asAnon: true
+      }).then(function (d) {
+        // لو المشروع بيطلب تأكيد البريد، مفيش access_token
+        if (d && d.access_token) {
+          saveSession({
+            access_token: d.access_token,
+            refresh_token: d.refresh_token,
+            expires_at: Date.now() + ((d.expires_in || 3600) * 1000),
+            user: d.user || d
+          });
+          return { needsConfirm: false, session: session };
+        }
+        return { needsConfirm: true, session: null, user: d && d.id ? d : null };
+      });
+    },
+
+    normPhone: normPhone,
+    phoneEmail: phoneEmail,
+
+    signUpPhone: function (phone, password) {
+      var em = phoneEmail(phone);
+      if (!em) return Promise.reject(mkErr('اكتب رقم موبايل صح.', 0, null));
+      return raw('/auth/v1/signup', {
+        method: 'POST', asAnon: true,
+        body: { email: em, password: password, data: { phone: normPhone(phone) } }
+      }).then(function (d) {
+        if (d && d.access_token) {
+          saveSession({
+            access_token: d.access_token, refresh_token: d.refresh_token,
+            expires_at: Date.now() + ((d.expires_in || 3600) * 1000), user: d.user || d
+          });
+          return { ok: true, session: session };
+        }
+        return { ok: true, session: null, needsConfirm: true };
+      });
+    },
+
+    signInPhone: function (phone, password) {
+      var em = phoneEmail(phone);
+      if (!em) return Promise.reject(mkErr('اكتب رقم موبايل صح.', 0, null));
+      return raw('/auth/v1/token?grant_type=password', {
+        method: 'POST', asAnon: true, body: { email: em, password: password }
+      }).then(function (d) {
+        if (!d || !d.access_token) throw mkErr('الرقم أو كلمة السر غلط.', 0, d);
+        saveSession({
+          access_token: d.access_token, refresh_token: d.refresh_token,
+          expires_at: Date.now() + ((d.expires_in || 3600) * 1000), user: d.user || null
+        });
+        return session;
+      });
+    },
+
+    signOut: function () {
+      var t = token();
+      saveSession(null);
+      if (!t) return Promise.resolve();
+      return raw('/auth/v1/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + t } }).catch(function () {});
+    },
+
+    // تجديد الجلسة لو قربت تخلص
+    refresh: function () {
+      if (!session || !session.refresh_token) return Promise.resolve(null);
+      if (session.expires_at && session.expires_at - Date.now() > 60000) return Promise.resolve(session);
+      return raw('/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST', body: { refresh_token: session.refresh_token }, asAnon: true
+      }).then(function (d) {
+        if (!d || !d.access_token) { saveSession(null); return null; }
+        saveSession({
+          access_token: d.access_token,
+          refresh_token: d.refresh_token || session.refresh_token,
+          expires_at: Date.now() + ((d.expires_in || 3600) * 1000),
+          user: d.user || session.user
+        });
+        return session;
+      }).catch(function () { saveSession(null); return null; });
+    }
+  };
+
+  return api;
+})();
