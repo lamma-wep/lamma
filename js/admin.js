@@ -82,6 +82,29 @@
     });
   }
 
+  function money(n) {
+    return U.n(Math.round(Number(n) || 0)) + ' ج.م';
+  }
+
+  function loadGovs() {
+    var box = U.$('#govList');
+    if (!box) return;
+    SB.rpc('admin_governorates').then(function (rows) {
+      rows = rows || [];
+      if (!rows.length) { box.innerHTML = '<p class="small muted">مفيش محافظات لسه.</p>'; return; }
+      box.innerHTML = rows.map(function (g) {
+        return '<div class="row-between" style="padding:10px 0;border-bottom:1px solid var(--line)">' +
+          '<div><b style="font-size:14px">' + esc(g.name) + '</b>' +
+            '<div class="tiny muted">' + U.n(g.restaurants || 0) + ' مطعم · ' + U.n(g.customers || 0) + ' عميل · ' +
+              U.n(g.orders_today || 0) + ' طلب النهاردة · ' + money(g.sales_total) + '</div></div>' +
+          '<button class="btn btn-sm ' + (g.is_on ? 'btn-ghost' : 'btn-brand') + '" data-act="govToggle" data-id="' + esc(g.id) + '" data-on="' + (g.is_on ? '1' : '0') + '">' +
+            (g.is_on ? 'مفتوحة' : 'مقفولة') + '</button></div>';
+      }).join('');
+    }).catch(function () {
+      box.innerHTML = '<p class="small" style="color:var(--bad)">مش قادر أجيب المحافظات دلوقتي.</p>';
+    });
+  }
+
   function renderAdmin() {
     U.mount(
       '<div class="gate"><div class="box">' +
@@ -94,10 +117,37 @@
           '<div id="adOut" style="margin-top:12px"></div>' +
         '</div>' +
         '<div class="note">الشاشة دي بتعرض اللينك بس. مفيش أي بيانات تانية عن العميل ومفيش أي كلمة سر بتظهر هنا.</div>' +
+        '<div class="card card-pad" style="margin-top:14px">' +
+          '<b style="font-size:14px">المحافظات</b>' +
+          '<p class="tiny muted" style="margin:6px 0 10px">اللي مفتوح بيظهر للعملاء والمطاعم في التسجيل. اللي مقفول مش بيظهر لحد جديد.</p>' +
+          '<div id="govList"><p class="small muted">بجيب الأرقام…</p></div>' +
+          '<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">' +
+            '<input class="input grow" id="govNew" placeholder="اسم محافظة جديدة" style="min-width:160px">' +
+            '<button class="btn btn-brand" data-act="govAdd">ضيف</button>' +
+          '</div>' +
+        '</div>' +
       '</div></div>'
     );
+    loadGovs();
     U.delegate(U.$('#app'), 'click', function (el) {
       var a = el.getAttribute('data-act');
+      if (a === 'govToggle') {
+        var id = el.getAttribute('data-id'), on = el.getAttribute('data-on') === '1';
+        el.disabled = true;
+        SB.rpc('admin_governorate_toggle', { p_id: id, p_on: !on })
+          .then(function () { U.toast(!on ? 'اتفتحت' : 'اتقفلت', 'ok'); loadGovs(); })
+          .catch(function () { el.disabled = false; U.toast('مش قادر أغيّرها دلوقتي', 'bad'); });
+        return;
+      }
+      if (a === 'govAdd') {
+        var nmG = U.val('#govNew').trim();
+        if (nmG.length < 2) { U.toast('اكتب اسم المحافظة', 'bad'); return; }
+        el.disabled = true;
+        SB.rpc('admin_governorate_add', { p_name: nmG })
+          .then(function () { el.disabled = false; U.toast('اتضافت، افتحها عشان تظهر', 'ok'); loadGovs(); })
+          .catch(function () { el.disabled = false; U.toast('مش قادر أضيفها دلوقتي', 'bad'); });
+        return;
+      }
       if (a === 'adCopy') {
         var v = (U.$('#adLink') || {}).value || '';
         try { navigator.clipboard.writeText(v); U.toast('اتنسخ', 'ok'); }
