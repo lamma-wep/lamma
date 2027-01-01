@@ -169,7 +169,7 @@ window.Rider = (function () {
     U.delegate(app, 'click', function (el) {
       var a = el.getAttribute('data-act');
       if (a === 'theme' || a === 'toggleTheme') { U.theme.toggle(); U.render(); return; }
-      if (a === 'signOut') { Session.clear('rider'); U.go(''); U.render(); return; }
+      if (a === 'signOut') { Session.signOut('rider'); U.go(''); U.render(); return; }
       if (a === 'accept') {
         var o = DB.get('orders', el.getAttribute('data-id'));
         if (!o) return;

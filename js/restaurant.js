@@ -437,7 +437,7 @@ window.Staff = (function () {
     U.delegate(app, 'click', function (el) {
       var a = el.getAttribute('data-act');
       if (a === 'theme') { U.theme.toggle(); U.render(); }
-      if (a === 'signOut') { Session.clear('restaurant'); U.go(''); U.render(); }
+      if (a === 'signOut') { Session.signOut('restaurant'); U.go(''); U.render(); }
       if (a === 'toggleAccept') {
         var s = DB.settings();
         DB.patchSettings({ accepting: !s.accepting });

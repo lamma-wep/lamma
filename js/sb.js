@@ -13,8 +13,15 @@ window.SB = (function () {
   var SK = 'lamma.auth.v1';
   var TIMEOUT = 15000;
 
+  var REMEMBER_KEY = 'lamma.remember';
+  function rememberOn() { try { return localStorage.getItem(REMEMBER_KEY) !== '0'; } catch (e) { return true; } }
+  function setRemember(on) { try { localStorage.setItem(REMEMBER_KEY, on ? '1' : '0'); } catch (e) {} }
+  function store() { return rememberOn() ? localStorage : sessionStorage; }
+
   var session = null;
-  try { session = JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) { session = null; }
+  try {
+    session = JSON.parse(store().getItem(SK) || localStorage.getItem(SK) || sessionStorage.getItem(SK) || 'null');
+  } catch (e) { session = null; }
   var listeners = [];
 
   function configured() { return !!(BASE && KEY); }
@@ -24,8 +31,14 @@ window.SB = (function () {
   function saveSession(s) {
     session = s || null;
     try {
-      if (s) localStorage.setItem(SK, JSON.stringify(s));
-      else localStorage.removeItem(SK);
+      if (s) {
+        store().setItem(SK, JSON.stringify(s));
+        // نمسح النسخة التانية عشان مايفضلش دخول قديم
+        (store() === localStorage ? sessionStorage : localStorage).removeItem(SK);
+      } else {
+        localStorage.removeItem(SK);
+        sessionStorage.removeItem(SK);
+      }
     } catch (e) {}
     notify();
   }
@@ -140,6 +153,8 @@ window.SB = (function () {
 
     /* ---------------- Auth ---------------- */
     session: function () { return session; },
+    rememberOn: rememberOn,
+    setRemember: setRemember,
     user: user,
     token: token,
     onAuth: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (x) { return x !== fn; }); }; },

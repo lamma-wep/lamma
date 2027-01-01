@@ -717,7 +717,7 @@
         U.toast(p === 'granted' ? 'الإشعارات اتفعّلت' : 'مرفوضة من المتصفح'); U.render();
       });
     }
-    if (a === 'signOut') { Session.clear('customer'); U.go(''); U.render(); }
+    if (a === 'signOut') { Session.signOut('customer'); U.go(''); U.render(); }
     if (a === 'resetData') {
       U.confirm('هتمسح كل البيانات اللي على الجهاز وترجع للبيانات التجريبية؟', 'امسح', function () {
         DB.reset(); Cart.reset(); U.toast('اتمسحت'); U.go('c/home'); U.render();

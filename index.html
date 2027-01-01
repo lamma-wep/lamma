@@ -52,7 +52,14 @@
   });
 
   function boot() {
-    DB.load().then(function () {
+    // جلسة محفوظة لكن منتهية؟ بنرجّع للدخول بهدوء من غير رسالة خطأ
+    var hasSession = !!(window.SB && SB.session && SB.session());
+    var ready = (hasSession && SB.refresh) ? SB.refresh().catch(function () { return null; }) : Promise.resolve(null);
+    ready.then(function () {
+      if (hasSession && !(SB.session && SB.session())) {
+        try { Session.clear(); } catch (e) {}
+      }
+    }).catch(function () {}).then(function () { return DB.load(); }).then(function () {
       U.start();
       if (window.STATUS) STATUS.mount();
       if (DB.mode === 'cloud') {

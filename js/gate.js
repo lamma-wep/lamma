@@ -5,12 +5,29 @@
    ========================================================================== */
 window.Session = (function () {
   var K = 'lamma.sessions.v3';
-  function all() { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } }
-  function save(a) { try { localStorage.setItem(K, JSON.stringify(a)); } catch (e) {} }
+  function remember() { return window.SB && SB.rememberOn ? SB.rememberOn() : true; }
+  function store() { return remember() ? localStorage : sessionStorage; }
+  function all() {
+    try {
+      var raw = store().getItem(K) || localStorage.getItem(K) || sessionStorage.getItem(K);
+      return JSON.parse(raw) || {};
+    } catch (e) { return {}; }
+  }
+  function save(a) {
+    try {
+      store().setItem(K, JSON.stringify(a));
+      (store() === localStorage ? sessionStorage : localStorage).removeItem(K);
+    } catch (e) {}
+  }
   function get(role) { var a = all(); return role ? (a[role] || null) : (a[a.last] || null); }
   function set(role, s) { var a = all(); a[role] = s; a.last = role; save(a); }
   function clear(role) { var a = all(); if (role) delete a[role]; else a = {}; save(a); }
-  return { get: get, set: set, clear: clear, all: all };
+  // خروج كامل: الجلسة المحلية + جلسة سوبابيز
+  function signOut(role) {
+    clear(role);
+    if (window.SB && SB.signOut) SB.signOut();
+  }
+  return { get: get, set: set, clear: clear, all: all, signOut: signOut, remember: remember };
 })();
 
 window.Gate = (function () {
@@ -58,6 +75,7 @@ window.Gate = (function () {
               '<p class="tiny muted" style="margin:8px 0 0">الاسم ورقم الموبايل وكلمة سر — وبس.</p>'
             : '<div class="field"><label>رقم الموبايل</label><input class="input" id="gPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
               '<div class="field"><label>كلمة السر</label><input class="input" id="gPass" type="password" placeholder="••••••" autocomplete="current-password"></div>' +
+              '<label class="row small" style="gap:8px;margin:2px 0 12px"><input type="checkbox" id="gRemember" checked> افتكرني على الجهاز</label>' +
               '<button class="btn btn-brand btn-block" data-act="gateSignIn">دخول</button>' +
 
               '') +
@@ -124,6 +142,8 @@ window.Gate = (function () {
         return;
       }
       if (act === 'gateSignIn') {
+        var rem = U.$('#gRemember') ? U.$('#gRemember').checked : true;
+        if (window.SB && SB.setRemember) SB.setRemember(rem);
         var ph2 = U.val('#gPhone').trim();
         var pw2 = U.val('#gPass') || '';
         if (!/^0\d{9,10}$/.test(ph2)) { U.toast('رقم الموبايل أرقام بس، ويبدأ بـ 0 ويكون ١٠ أو ١١ رقم', 'bad'); return; }
@@ -190,6 +210,7 @@ window.Gate = (function () {
           '<div class="field"><label>رقم المطعم</label><input class="input" id="stStore" inputmode="numeric" placeholder="مثال: 4517"></div>' +
           '<div class="field"><label>كود الموظف</label><input class="input" id="stCode" inputmode="numeric" placeholder="1001"></div>' +
           '<div class="field"><label>كلمة السر</label><input class="input" id="stPass" type="password" placeholder="••••••"></div>' +
+          '<label class="row small" style="gap:8px;margin:2px 0 12px"><input type="checkbox" id="stRemember" checked> افتكرني على الجهاز</label>' +
           '<button class="btn btn-brand btn-block" data-act="staffGo">دخول</button>' +
           '<p class="tiny muted" style="margin:10px 0 0">' +
             (signed ? 'أول مرة: كلمة السر هي كود الموظف. المالك يغيّرها من ملف الموظف.'
@@ -235,6 +256,8 @@ window.Gate = (function () {
   }
 
   function staffSignIn() {
+    var rem = U.$('#stRemember') ? U.$('#stRemember').checked : true;
+    if (window.SB && SB.setRemember) SB.setRemember(rem);
     var store = U.val('#stStore').trim(), code = U.val('#stCode').trim(), pass = U.val('#stPass');
     if (!store) { U.toast('اكتب رقم المطعم', 'bad'); return; }
     if (!code) { U.toast('اكتب كود الموظف', 'bad'); return; }
