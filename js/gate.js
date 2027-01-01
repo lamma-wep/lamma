@@ -315,8 +315,10 @@ window.Gate = (function () {
               U.closeModal();
               return SYNC.pull(null, true).then(function () { DB.rebuild(); });
             }).then(function () {
-              if (after) after();
-              else renderStaffEntrance('اتدخل حساب المطعم. اكتب كود الموظف دلوقتي.');
+              if (after) return after();
+              // صاحب المطعم بيدخل على لوحة مطعمه على طول
+              if (window.ONBOARD && ONBOARD.enter) return ONBOARD.enter();
+              renderStaffEntrance();
             }).catch(function (e) { U.toast(e.message, 'bad'); });
           });
         } }

@@ -125,22 +125,57 @@ window.ONBOARD = (function () {
     });
   }
 
-  // بعد الدخول: عنده مطعم ولا لأ
+  // فتح مطعم معيّن بحساب المالك
+  function openRestaurant(row) {
+    DB.setActive(row.restaurant_id);
+    Session.set('restaurant', {
+      role: 'restaurant', staffId: null, name: row.name || '',
+      roleName: row.role || 'مالك مطعم', restaurantId: row.restaurant_id, owner: true, at: Date.now()
+    });
+    return SYNC.pull(null, false).then(function () { DB.rebuild(); U.go('r/board'); });
+  }
+
+  // صاحب أكتر من مطعم: يختار واحد بضغطة
+  function pickScreen(rows) {
+    var names = {};
+    DB.all('restaurants').forEach(function (r) { names[r.id] = r.name; });
+    U.mount(box(
+      '<div class="card card-pad">' +
+        '<h3 style="margin:0 0 4px;font-size:17px">اختار المطعم</h3>' +
+        '<p class="small muted" style="margin:0 0 12px">حسابك عليه أكتر من مطعم. اختار اللي هتديره دلوقتي.</p>' +
+        rows.map(function (r) {
+          return '<button class="btn btn-ghost btn-block" data-pick="' + U.esc(r.restaurant_id) + '" style="margin-bottom:8px;text-align:start">' +
+            U.esc(names[r.restaurant_id] || r.name || 'مطعم') + '</button>';
+        }).join('') +
+        '<button class="btn btn-ghost btn-block" data-act="obOut" style="margin-top:6px">خروج</button>' +
+      '</div>'
+    ));
+    var app = U.$('#app');
+    U.delegate(app, 'click', function (el) {
+      if (el.getAttribute('data-act') === 'obOut') { Session.clear(); SB.signOut(); U.go(''); return; }
+      var rid = el.getAttribute('data-pick');
+      if (!rid) return;
+      el.disabled = true;
+      var row = rows.filter(function (x) { return x.restaurant_id === rid; })[0] || { restaurant_id: rid };
+      openRestaurant(row).catch(function (e) { el.disabled = false; errNote(e.message); });
+    });
+  }
+
+  // بعد الدخول: بيفتح مطعمه على طول، ولو عنده أكتر من مطعم بيختار
   function enter() {
     var u = SB.user();
     if (!u) { signInScreen(); return Promise.resolve(); }
     return SB.get('staff', 'select=restaurant_id,name,role&auth_uid=' + SB.eq(u.id))
       .then(function (rows) {
-        var mine = Array.isArray(rows) ? rows[0] : null;
-        if (mine) {
-          DB.setActive(mine.restaurant_id);
-          Session.set('restaurant', { role: 'restaurant', staffId: null, name: mine.name || '', roleName: mine.role || 'مالك مطعم', restaurantId: mine.restaurant_id, owner: true, at: Date.now() });
-          return SYNC.pull(null, false).then(function () { DB.rebuild(); U.go('r/board'); });
-        }
-        createScreen();
+        rows = Array.isArray(rows) ? rows : [];
+        var owner = rows.filter(function (r) { return r.role === 'مالك مطعم'; });
+        var mine = owner.length ? owner : rows;
+        if (!mine.length) { createScreen(); return; }
+        if (mine.length === 1) return openRestaurant(mine[0]);
+        return SYNC.pull(null, true).then(function () { DB.rebuild(); pickScreen(mine); });
       })
       .catch(function () {
-        // مفيش صلاحية قراءة أو مشكلة شبكة: نعرض شاشة الإنشاء لو مفيش مطاعم محليًا
+        // مفيش صلاحية قراءة أو مشكلة شبكة: نفتح المطعم المحلي لو موجود
         if (DB.all('restaurants').length) {
           Session.set('restaurant', { role: 'restaurant', staffId: null, name: '', roleName: 'مالك مطعم', restaurantId: DB.activeId, owner: true, at: Date.now() });
           U.go('r/board');

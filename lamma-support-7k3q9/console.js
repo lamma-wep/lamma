@@ -528,7 +528,17 @@
     q('#cSearch').addEventListener('keydown', function (e) { if (e.key === 'Enter') loadCustomers(this.value.trim()); });
   }
   function loadCustomers(term) {
-    SB.rpc('admin_customers', { p_search: term || null }).then(function (rows) {
+    var digits = String(term || '').replace(/[^0-9]/g, '');
+    var alt = (digits && digits.length >= 6) ? normPhone(digits) : '';
+    var req = SB.rpc('admin_customers', { p_search: term || null });
+    if (alt && alt !== digits) {
+      // الرقم ممكن يكون متخزن بصيغة 20… أو 0…، فبندوّر بالاتنين
+      req = req.then(function (rows) {
+        if (Array.isArray(rows) && rows.length) return rows;
+        return SB.rpc('admin_customers', { p_search: alt }).then(function (r2) { return r2 || []; });
+      });
+    }
+    req.then(function (rows) {
       rows = rows || [];
       var box = q('#cList');
       if (!rows.length) { box.innerHTML = '<div class="empty">مفيش نتائج</div>'; return; }
@@ -571,14 +581,28 @@
     };
   }
 
+  /* الرقم بالشكل اللي بيتخزن بيه: 01xxxxxxxxx → 201xxxxxxxxx */
+  function normPhone(v) {
+    var d = String(v == null ? '' : v).replace(/[^0-9]/g, '');
+    if (!d) return '';
+    if (d.indexOf('00') === 0) d = d.slice(2);
+    if (d.charAt(0) === '0') d = '20' + d.slice(1);
+    else if (d.length === 10 && d.charAt(0) === '1') d = '20' + d;
+    return d;
+  }
+
   function makeLink(phone) {
-    if (!phone) return toast('العميل ده مش مسجل برقم', 'bad');
-    SB.rpc('admin_create_reset_link', { p_phone: phone }).then(function (res) {
+    var num = normPhone(phone);
+    if (!num || num.length < 10) return toast('العميل ده مش مسجل برقم', 'bad');
+    SB.rpc('admin_create_reset_link', { p_phone: num }).then(function (res) {
       var d = res && res.token ? res : (Array.isArray(res) ? res[0] : res);
       if (!d || !d.token) throw new Error('مفيش لينك');
       var link = 'https://la-mma.pages.dev/#/reset/' + d.token;
+      var note = d.kind === 'social'
+        ? 'الحساب ده بيدخل بجوجل أو فيسبوك. اللينك ده بيديله كلمة سر يدخل بيها برقم موبايله من بعد كده.'
+        : 'مرة واحدة، وصالح ٢٤ ساعة.';
       var w = document.createElement('div'); w.className = 'modal';
-      w.innerHTML = '<div class="box"><h3>لينك استرجاع</h3><p class="small muted" style="margin:0 0 10px">مرة واحدة، وصالح ٢٤ ساعة.</p>' +
+      w.innerHTML = '<div class="box"><h3>لينك استرجاع</h3><p class="small muted" style="margin:0 0 10px">' + esc(note) + '</p>' +
         '<input id="lk" value="' + esc(link) + '" readonly>' +
         '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-no>إغلاق</button><button class="btn" data-copy>انسخ</button></div></div>';
       document.body.appendChild(w);
@@ -588,7 +612,12 @@
         try { navigator.clipboard.writeText(inp.value); } catch (e) {}
         toast('اتنسخ', 'ok');
       };
-    }).catch(function (e) { toast(fail(e), 'bad'); });
+    }).catch(function (e) {
+      var m = String((e && e.message) || '');
+      if (/مفيش حساب/.test(m)) return toast('مفيش حساب بالرقم ده', 'bad');
+      if (/جوجل|فيسبوك/.test(m)) return toast('الحساب ده بيدخل بجوجل أو فيسبوك، مفيش كلمة سر تتغير', 'bad');
+      toast(fail(e), 'bad');
+    });
   }
 
 
