@@ -264,7 +264,7 @@ window.Customer = (function () {
 
     var html =
       '<div class="phone" style="padding-bottom:' + (Cart.count() ? 150 : 96) + 'px">' +
-      '<div class="cover"><img src="' + esc(r.cover) + '" alt="">' +
+      '<div class="cover"><img src="' + esc(U.photo(r.cover, r.kind || r.name)) + '" alt="" onerror="this.style.display=\'none\'">' +
         '<button class="back" data-act="back">' + U.icon('back', 20) + '</button>' +
         '<span class="fav">' + U.icon('star', 18) + '</span>' +
       '</div>' +
@@ -295,6 +295,7 @@ window.Customer = (function () {
         cats.map(function (c) { return '<button class="chip ' + (cat === c.id ? 'on' : '') + '" data-act="mcat" data-cat="' + esc(c.id) + '">' + esc(c.name) + '</button>'; }).join('') +
       '</div>' +
       '<div class="menu-list">' + (items.length ? items.map(function (i) { return itemRow(r, i); }).join('') : U.empty('مفيش أصناف بالبحث ده', 'search')) + '</div>' +
+      tableBar(r) +
       '</div>' + cartbar() + tabbar('c/home');
 
     U.mount(html);
@@ -323,7 +324,7 @@ window.Customer = (function () {
         (grams.length ? '<p class="desc" style="color:var(--brand-ink);font-weight:700">' + grams.join(' · ') + '</p>' : '') +
         '<div class="price">' + money(i.price) + (i.available === false ? ' <small>· خلص</small>' : '') + '</div>' +
       '</div>' +
-      '<div class="thumbwrap"><img class="thumb" src="' + esc(i.img || r.cover) + '" alt="" loading="lazy">' +
+      '<div class="thumbwrap"><img class="thumb" src="' + esc(U.photo(i.img || r.cover, i.name)) + '" alt="" loading="lazy" onerror="this.src=\'' + IMG_LIB.path(IMG_LIB.guess(i.name, 'koshary')) + '\'">' +
         (i.available === false ? '' :
           inCart
             ? '<div class="qtybox" style="position:absolute;bottom:4px;inset-inline-end:4px;background:var(--surface)"><button data-act="q-" data-id="' + esc(i.id) + '">−</button><span>' + U.n(inCart.qty) + '</span><button data-act="q+" data-id="' + esc(i.id) + '" data-r="' + esc(r.id) + '">+</button></div>'
@@ -545,6 +546,30 @@ window.Customer = (function () {
     step();
   }
 
+  /* ---------------- الترابيزة: نادي الويتر / الحساب / مشيت ---------------- */
+  function tableNo() {
+    var t = (window.LAN && LAN.tableFromUrl && LAN.tableFromUrl()) || (Cart.get() || {}).tableNo || '';
+    return t ? String(t) : '';
+  }
+  function tableBar(r) {
+    var no = tableNo();
+    if (!no || !r) return '';
+    return '<div class="card card-pad" style="margin:12px 0 0">' +
+      '<div class="row-between" style="margin-bottom:10px"><b style="font-size:14px">انت على ترابيزة ' + U.n(no) + '</b>' +
+        '<span class="tiny muted">' + esc(r.name) + '</span></div>' +
+      '<div class="row" style="gap:8px">' +
+        '<button class="btn btn-ghost grow" data-act="callWaiter" data-r="' + esc(r.id) + '" data-t="' + esc(no) + '">نادي الويتر</button>' +
+        '<button class="btn btn-ghost grow" data-act="askBill" data-r="' + esc(r.id) + '" data-t="' + esc(no) + '">الحساب</button>' +
+        '<button class="btn btn-brand grow" data-act="leftTable" data-r="' + esc(r.id) + '" data-t="' + esc(no) + '">مشيت</button>' +
+      '</div></div>';
+  }
+  function sendTableCall(rid, no, kind, okMsg) {
+    if (!(window.SB && SB.insert)) { U.toast('محتاج نت عشان تبعت النداء', 'bad'); return; }
+    SB.insert('table_calls', { restaurant_id: rid, table_no: Number(no), kind: kind })
+      .then(function () { U.toast(okMsg, 'ok'); })
+      .catch(function () { U.toast('النداء ما وصلش، جرّب تاني', 'bad'); });
+  }
+
   /* ---------------- السلة والطلب ---------------- */
   function cart() {
     var c = Cart.get();
@@ -580,7 +605,7 @@ window.Customer = (function () {
         '<div class="card card-pad" style="margin-top:12px">' +
           c.items.map(function (i) {
             return '<div class="c-line">' +
-              '<img src="' + esc(i.img || 'assets/img/koshary.jpg') + '" style="width:46px;height:46px;border-radius:12px;object-fit:cover">' +
+              '<img src="' + esc(U.photo(i.img, i.name)) + '" style="width:46px;height:46px;border-radius:12px;object-fit:cover">' +
               '<div class="n"><b>' + esc(i.name) + (i.size ? ' · ' + esc(i.size) : '') + '</b><span>' + money(i.price) +
                 (i.extras && i.extras.length ? ' · ' + esc(i.extras.map(function (x) { return x.name; }).join(' + ')) : '') +
                 (i.note ? ' · ' + esc(i.note) : '') + '</span></div>' +
@@ -888,6 +913,16 @@ window.Customer = (function () {
         U.confirm('نفضّي السلة؟', 'فضّي', function () { Cart.reset(); U.render(); }, true);
       }
       if (act === 'placeOrder') { placeOrder(); }
+      if (act === 'callWaiter') { sendTableCall(el.getAttribute('data-r'), el.getAttribute('data-t'), 'waiter', 'ناديت الويتر، جاي'); return; }
+      if (act === 'askBill') { sendTableCall(el.getAttribute('data-r'), el.getAttribute('data-t'), 'bill', 'طلبت الحساب، جاي'); return; }
+      if (act === 'leftTable') {
+        var lr = el.getAttribute('data-r'), lt = el.getAttribute('data-t');
+        el.disabled = true;
+        var done = function () { U.toast('تمام، الترابيزة فضيت', 'ok'); U.go('c/home'); };
+        if (window.SB && SB.rpc) SB.rpc('table_free', { p_restaurant: lr, p_table: Number(lt) }).then(done).catch(done);
+        else done();
+        return;
+      }
       if (act === 'notify') { askNotify(); }
       if (act === 'filters') { filterSheet(); }
     });

@@ -45,6 +45,7 @@ window.Staff = (function () {
   ];
 
   function shell(active, content, opts) {
+    if (active !== 'r/board') { try { stopTableAlerts(); } catch (e) {} }
     opts = opts || {};
     var r = rest(), s = DB.settings(), st = DB.stats(r.id);
     // شاشات الموظفين مصممة للابتوب. على الموبايل بنقول ده بوضوح بدل تخطيط مكسور
@@ -159,6 +160,8 @@ window.Staff = (function () {
         '</div>' +
       '</div>' +
 
+      '<div id="tblAlerts"></div>' +
+
       '<div class="kpis">' +
         kpi('طلبات اليوم', U.n(st.orders), 'طلب', '+9 عن امبارح', 'up') +
         kpi('متوسط التحضير', U.n(st.avgPrep), 'دقيقة', 'الهدف 12 دقيقة', '') +
@@ -183,6 +186,37 @@ window.Staff = (function () {
       }).join('') + '</div>';
 
     shell('r/board', content);
+    startTableAlerts(r.id);
+  }
+
+  /* ---------------- تنبيهات الترابيزات: نداء ويتر / حساب / ترابيزة فضيت ---------------- */
+  var alertsTimer = null;
+  function stopTableAlerts() { if (alertsTimer) { clearInterval(alertsTimer); alertsTimer = null; } }
+  function startTableAlerts(rid) {
+    stopTableAlerts();
+    function draw() { pollTableAlerts(rid); }
+    draw();
+    alertsTimer = setInterval(draw, 12000);
+  }
+  function pollTableAlerts(rid) {
+    if (!(window.SB && SB.get)) return;
+    SB.get('table_calls', 'select=*&restaurant_id=eq.' + SB.eq(rid) + '&status=eq.new&order=created_at.desc&limit=12')
+      .then(function (rows) {
+        var box = document.getElementById('tblAlerts');
+        if (!box) { stopTableAlerts(); return; }
+        rows = rows || [];
+        if (!rows.length) { box.innerHTML = ''; return; }
+        var label = { waiter: 'بينادي الويتر', bill: 'عايز الحساب', left: 'الترابيزة فضيت' };
+        var tone = { waiter: 'var(--brand-soft)', bill: 'var(--warn-soft)', left: 'var(--ok-soft)' };
+        box.innerHTML = '<div style="display:grid;gap:8px;margin-bottom:12px">' + rows.map(function (c) {
+          return '<div class="card card-pad" style="background:' + (tone[c.kind] || 'var(--surface-2)') + ';border-color:transparent;display:flex;align-items:center;justify-content:space-between;gap:10px">' +
+            '<div><b style="font-size:14px">ترابيزة ' + U.n(c.table_no) + ' — ' + esc(label[c.kind] || 'نداء') + '</b>' +
+              '<div class="tiny muted">' + U.when(c.created_at) + '</div></div>' +
+            '<button class="btn btn-sm" data-act="ackCall" data-id="' + esc(c.id) + '">تم</button>' +
+          '</div>';
+        }).join('') + '</div>';
+      })
+      .catch(function () {});
   }
 
   function kpi(lbl, val, unit, foot, tone) {
@@ -541,6 +575,14 @@ window.Staff = (function () {
         U.render();
       }
       if (a === 'bfilter') U.go('r/board?f=' + el.getAttribute('data-f'));
+      if (a === 'ackCall') {
+        var cid = el.getAttribute('data-id');
+        el.disabled = true;
+        SB.patch('table_calls', 'id=eq.' + SB.eq(cid), { status: 'answered', answered_at: new Date().toISOString() })
+          .then(function () { var b = document.getElementById('tblAlerts'); if (b) b.innerHTML = ''; U.toast('تمام', 'ok'); })
+          .catch(function () { el.disabled = false; U.toast('مش قادر أقفل النداء دلوقتي', 'bad'); });
+        return;
+      }
       if (a === 'status') {
         var id = el.getAttribute('data-id'), st = el.getAttribute('data-s');
         DB.setOrderStatus(id, st);

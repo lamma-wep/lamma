@@ -650,6 +650,14 @@ window.U = (function () {
   function emptyBox(text, iconName) {
     return '<div class="empty">' + (iconName ? '<div style="margin-bottom:8px;opacity:.5">' + icon(iconName, 26) + '</div>' : '') + esc(text) + '</div>';
   }
+  // صورة الصنف/المطعم: لو مفيش أو الرابط غلط، نرجع لصورة المكتبة بنفس الاسم
+  function photo(src, name, kind) {
+    var fallback = (window.IMG_LIB ? IMG_LIB.path(IMG_LIB.guess(name || kind || '', 'koshary')) : 'assets/img/koshary.jpg');
+    var v = String(src == null ? '' : src).trim();
+    if (!v || !/^(assets\/|\.\/|https?:\/\/)/i.test(v)) return fallback;
+    return v;
+  }
+
   function avatar(name, size) {
     var ch = (name || '؟').trim().charAt(0);
     return '<div class="av" style="width:' + (size || 36) + 'px;height:' + (size || 36) + 'px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink);display:grid;place-items:center;font-weight:800;font-size:' + Math.round((size || 36) / 2.4) + 'px">' + esc(ch) + '</div>';
@@ -664,7 +672,7 @@ window.U = (function () {
     theme: theme, toast: toast, modal: modal, closeModal: closeModal, confirm: confirmBox,
     unlockAudio: unlockAudio, beep: beep, nativeNotify: nativeNotify,
     route: route, go: go, back: back, render: render, start: start, current: parse, asset: asset,
-    empty: emptyBox, avatar: avatar,
+    empty: emptyBox, avatar: avatar, photo: photo,
     entry: entry, isGuest: isGuest, requireAccount: requireAccount, setReturnHash: setReturnHash, returnHash: returnHash
   };
 })();
