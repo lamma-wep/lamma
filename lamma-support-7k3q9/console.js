@@ -88,7 +88,14 @@
 
         // أي رسالة عربية من السيرفر بنعرضها زي ما هي بدل ما نخبيها
         var arabic = /[\u0600-\u06FF]/.test(m);
-        passScreen(hasPass, arabic ? m : 'مش قادر دلوقتي (' + (code || 'خطأ') + ')');
+        var shown = arabic ? m : 'مش قادر دلوقتي (' + (code || 'خطأ') + ')';
+
+        // نتأكد من حالة الكلمة على السيرفر: لو اتظبطت خلاص، نحول على شاشة الإدخال
+        SB.rpc('admin_pass_status').then(function (st2) {
+          st2 = st2 || {};
+          if (st2.has_pass) passScreen(true, 'الكلمة متظبطة قبل كده — اكتبها في خانة كلمة السر');
+          else passScreen(hasPass, shown);
+        }).catch(function () { passScreen(hasPass, shown); });
       });
     });
   }
