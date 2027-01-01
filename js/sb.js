@@ -257,9 +257,15 @@ window.SB = (function () {
     },
 
     oauthStart: function (provider) {
+      // ممكن الضغط يوصل أكتر من مرة (أكتر من مستمع على نفس الزرار) — التدفق بيبدأ مرة واحدة بس
+      if (window.__lammaOauthBusy) return;
+      window.__lammaOauthBusy = true;
+      setTimeout(function () { window.__lammaOauthBusy = false; }, 8000);
+
       var back = location.origin + location.pathname + location.search;
-      location.href = BASE + '/auth/v1/authorize?provider=' + encodeURIComponent(provider) +
+      var url = BASE + '/auth/v1/authorize?provider=' + encodeURIComponent(provider) +
         '&redirect_to=' + encodeURIComponent(back);
+      location.href = url;
     },
 
     // بعد رجوع جوجل/فيسبوك: ممكن يرجع توكن، وممكن يرجع خطأ.
@@ -279,7 +285,14 @@ window.SB = (function () {
       });
 
       function clean() {
-        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+        var drop = ['access_token','refresh_token','expires_in','token_type','state','error','error_code','error_description','provider_token'];
+        var keep = [];
+        try {
+          var sp = new URLSearchParams(location.search || '');
+          sp.forEach(function (v, k) { if (drop.indexOf(k) < 0) keep.push(encodeURIComponent(k) + '=' + encodeURIComponent(v)); });
+        } catch (e) {}
+        var url = location.pathname + (keep.length ? '?' + keep.join('&') : '');
+        try { history.replaceState(null, '', url); } catch (e) { location.hash = ''; }
       }
 
       if (out.error) {
