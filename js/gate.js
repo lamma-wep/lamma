@@ -60,7 +60,7 @@ window.Gate = (function () {
               '<div class="field"><label>كلمة السر</label><input class="input" id="gPass" type="password" placeholder="••••••" autocomplete="current-password"></div>' +
               '<button class="btn btn-brand btn-block" data-act="gateSignIn">دخول</button>' +
 
-              '<p class="tiny muted" style="margin:8px 0 0">الدخول برقم الموبايل وكلمة السر. لو نسيت كلمة السر، المطعم بيصفّرها لك بعد ما يتأكد منك.</p>') +
+              '') +
         '</div>' +
         '<div class="tiny muted" style="margin:0 0 8px">أو ادخل كضيف:</div>' +
         '<div class="roles">' +
