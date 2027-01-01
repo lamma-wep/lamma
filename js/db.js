@@ -456,6 +456,24 @@ window.DB = (function () {
         SB.get('customer_addresses', 'select=*&customer_id=' + SB.eq(uid)).catch(function () { return []; })
       ]).then(function (res) {
         var c = (res[0] || [])[0] || {};
+        // لو الحساب لسه ملهوش سجل في جدول العملاء (حساب قديم أو ناقص) نعمله مرة واحدة
+        if (!c.id) {
+          var seed = { id: uid, name: '', phone: '' };
+          return SB.insert('customers', [seed], { resolution: 'resolution=merge-duplicates' })
+            .catch(function () { return null; })
+            .then(function () {
+              return Promise.all([
+                SB.get('customers', 'select=*&id=' + SB.eq(uid)).catch(function () { return []; }),
+                SB.get('customer_addresses', 'select=*&customer_id=' + SB.eq(uid)).catch(function () { return []; })
+              ]);
+            })
+            .then(function (r2) { return finish(r2); });
+        }
+        return finish(res);
+      }).catch(function () { return null; });
+
+      function finish(res) {
+        var c = (res[0] || [])[0] || {};
         var addrs = (res[1] || []).map(function (a) {
           return { id: a.id, label: a.label || 'عنوان', text: a.address || '', selected: !!a.is_default };
         }).filter(function (a) { return a.text; });
@@ -472,7 +490,7 @@ window.DB = (function () {
         saveLocalProfile();
         emit('profile');
         return next;
-      }).catch(function () { return null; });
+      }
     },
 
     // حفظ بيانات العميل في حسابه (اسم/موبايل/محافظة/عنوان + العناوين)
