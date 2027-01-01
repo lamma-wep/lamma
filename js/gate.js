@@ -34,6 +34,7 @@ window.Gate = (function () {
   'use strict';
 
   var gateTab = 'new';
+  var oauthErr = null;   // آخر رسالة من محاولة دخول اجتماعي فاشلة
 
   // المحافظات بتيجي من إدارة المنصة (المفتوحة بس). لو مفيش نت: سوهاج.
   var _govs = null;
@@ -130,16 +131,15 @@ window.Gate = (function () {
         '<div class="note" id="gateNote">كل الصفحات في برنامج واحد. بياناتك بتتحفظ على جهازك.</div>' +
       '</div></div>'
     );
-    if (window.__lammaOAuthError) {
-      var em = window.__lammaOAuthError;
-      window.__lammaOAuthError = null;
+    if (window.__lammaOAuthError) { oauthErr = window.__lammaOAuthError; window.__lammaOAuthError = null; }
+    if (oauthErr) {
       var note = U.$('#gateNote');
-      if (note) { note.innerHTML = '<b style="color:var(--bad)">' + U.esc(em) + '</b>'; }
-      setTimeout(function () { U.toast(em, 'bad'); }, 300);
+      if (note) { note.innerHTML = '<b style="color:var(--bad)">' + U.esc(oauthErr) + '</b>'; }
+      (function (m) { setTimeout(function () { U.toast(m, 'bad'); }, 300); })(oauthErr);
     }
     U.delegate(U.$('#app'), 'click', function (el) {
       var act = el.getAttribute('data-act');
-      if (act === 'gateTab') { gateTab = el.getAttribute('data-tab'); render(); return; }
+      if (act === 'gateTab') { gateTab = el.getAttribute('data-tab'); oauthErr = null; render(); return; }
       if (act === 'gateCreate') {
         var nm = U.val('#gName').trim(), ph = U.val('#gPhone').trim();
         var gov = U.val('#gGov'), adr = '';
