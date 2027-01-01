@@ -200,7 +200,15 @@ window.SB = (function () {
       if (!em) return Promise.reject(mkErr('اكتب رقم موبايل صح.', 0, null));
       return raw('/auth/v1/signup', {
         method: 'POST', asAnon: true,
-        body: { email: em, password: password, data: { phone: normPhone(phone) } }
+        body: {
+          email: em, password: password,
+          data: {
+            phone: normPhone(phone),
+            display_name: normPhone(phone),
+            full_name: normPhone(phone),
+            name: normPhone(phone)
+          }
+        }
       }).then(function (d) {
         if (d && d.access_token) {
           saveSession({
