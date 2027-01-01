@@ -69,7 +69,8 @@ window.Gate = (function () {
             '<button class="chip ' + (gateTab === 'login' ? 'on' : '') + '" data-act="gateTab" data-tab="login">تسجيل الدخول</button>' +
           '</div>' +
           (gateTab === 'new'
-            ? '<div class="field"><label>الاسم</label><input class="input" id="gName" placeholder="اسمك"></div>' +
+            ? socialBlock('new') +
+              '<div class="field"><label>الاسم</label><input class="input" id="gName" placeholder="اسمك"></div>' +
               '<div class="field"><label>رقم الموبايل</label><input class="input" id="gPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
               '<div class="field"><label>كلمة السر</label><input class="input" id="gPass" type="password" placeholder="٦ حروف على الأقل" autocomplete="new-password"></div>' +
               '<div class="field"><label>المحافظة</label><select class="select" id="gGov">' +
@@ -78,14 +79,13 @@ window.Gate = (function () {
                 }).join('') + '</select></div>' +
               '<div class="field"><label>العنوان</label><input class="input" id="gAddr" placeholder="الشارع، المنطقة، علامة مميزة"></div>' +
               '<button class="btn btn-brand btn-block" data-act="gateCreate">إنشاء الحساب والدخول</button>' +
-              socialButtons('new') +
               '<p class="tiny muted" style="margin:8px 0 0">الاسم ورقم الموبايل وكلمة سر — وبس.</p>'
-            : '<div class="field"><label>رقم الموبايل</label><input class="input" id="gPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
+            : socialBlock() +
+              '<div class="field"><label>رقم الموبايل</label><input class="input" id="gPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
               '<div class="field"><label>كلمة السر</label><input class="input" id="gPass" type="password" placeholder="••••••" autocomplete="current-password"></div>' +
               '<label class="row small" style="gap:8px;margin:2px 0 12px"><input type="checkbox" id="gRemember" checked> افتكرني على الجهاز</label>' +
               '<button class="btn btn-brand btn-block" data-act="gateSignIn">دخول</button>' +
               '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="gateForgot">نسيت كلمة المرور؟</button>' +
-              socialButtons() +
 
               '') +
         '</div>' +
@@ -372,6 +372,18 @@ window.Gate = (function () {
       if (DB.saveCustomer) DB.saveCustomer();
       enterAsCustomer(Object.assign({}, prof, data));
     });
+  }
+
+  // فوق خالص: أزرار جوجل وفيسبوك، وتحتها فاصل. لو المزوّدين مقفولين مفيش أي حاجة بتظهر
+  function socialBlock(mode) {
+    var btns = socialButtons(mode);
+    if (!btns) return '';
+    return btns +
+      '<div class="row" style="gap:10px;align-items:center;margin:14px 0 4px">' +
+        '<span style="flex:1;height:1px;background:var(--line)"></span>' +
+        '<span class="tiny muted">أو بالموبايل</span>' +
+        '<span style="flex:1;height:1px;background:var(--line)"></span>' +
+      '</div>';
   }
 
   // أزرار الدخول الاجتماعي: بتظهر بس لو المزوّد مفعّل في المشروع
