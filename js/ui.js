@@ -331,6 +331,51 @@ window.U = (function () {
     return /\/lamma-staff(\/|$)/.test(p) ? 'staff' : 'customer';
   }
 
+
+  /* ---------------- زرار الرجوع ----------------
+     مكان واحد ثابت في كل الشاشات اللي مش رئيسية، في التطبيقين، وبالعربي
+     والإنجليزي. بيرجع للشاشة اللي قبلها. */
+  var ROOTS = ['', 'gate', 'c/home', 'c/orders', 'c/account', 'r/board', 'r/overview', 'd/home'];
+  function backTarget(nm) {
+    if (nm.indexOf('r/') === 0) return 'r/board';
+    if (nm.indexOf('d/') === 0) return 'd/home';
+    return 'c/home';
+  }
+  function removeBack() {
+    var old = document.querySelector('.backfab');
+    if (old) old.remove();
+  }
+  function injectBack(nm) {
+    removeBack();
+    if (ROOTS.indexOf(nm) >= 0) return;
+    var b = document.createElement('button');
+    b.className = 'backfab';
+    b.type = 'button';
+    b.setAttribute('aria-label', window.I18N && I18N.get() === 'en' ? 'Back' : 'رجوع');
+    b.innerHTML = icon('back', 18) + '<span>' + (window.I18N && I18N.get() === 'en' ? 'Back' : 'رجوع') + '</span>';
+    b.addEventListener('click', function () { back(backTarget(nm)); });
+    document.body.appendChild(b);
+  }
+
+
+  /* ---------------- زرار المساعد العائم ----------------
+     أيقونة في الركن، بتظهر في شاشات العملاء بس، وفوق شريط السلة والتنقل. */
+  function injectAi(nm) {
+    var old = document.querySelector('.aifab');
+    if (old) old.remove();
+    if (nm.indexOf('c/') !== 0) return;
+    var b = document.createElement('button');
+    b.className = 'aifab';
+    b.type = 'button';
+    b.setAttribute('aria-label', window.I18N && I18N.get() === 'en' ? 'Ask Lamma' : 'اسأل لمّة');
+    b.innerHTML = icon('star', 20);
+    b.addEventListener('click', function () {
+      if (window.openAiSheet) window.openAiSheet();
+      else { var t = document.querySelector('[data-act="aiOpen"]'); if (t) t.click(); }
+    });
+    document.body.appendChild(b);
+  }
+
   /* ---------------- راوتر ---------------- */
   var routes = [];
   function route(path, fn) {
@@ -412,9 +457,16 @@ window.U = (function () {
         return;
       }
       r.fn(r.params);
+      injectBack(nm);
+      injectAi(nm);
       return;
     }
-    if (r.name === 'gate') { window.Gate && window.Gate.render(); return; }
+    if (r.name === 'gate') {
+      removeBack();
+      var oldAi = document.querySelector('.aifab'); if (oldAi) oldAi.remove();
+      window.Gate && window.Gate.render();
+      return;
+    }
     mount('<div style="padding:40px;text-align:center">الصفحة مش موجودة. <a href="#/" style="color:var(--brand)">ارجع للبداية</a></div>');
   }
   function start() {

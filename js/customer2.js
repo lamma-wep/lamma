@@ -430,6 +430,8 @@
     aiRender();
   }
 
+  window.openAiSheet = aiOpen;
+
   /* ---------------- حجز طاولة ---------------- */
   var bkDraft = { name: null, phone: null };
   var bkBusy = false;

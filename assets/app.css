@@ -577,7 +577,7 @@ html[data-theme="dark"] .s-nav a.on{background:#402318;color:#ff9a6d}
 
 /* ---------- شريط الحالة (المزامنة والنسخة الاحتياطية) ---------- */
 .syncbar{
-  position:fixed; inset-inline-start:10px; bottom:calc(10px + env(safe-area-inset-bottom));
+  position:fixed; inset-inline-start:10px; bottom:calc(72px + env(safe-area-inset-bottom));
   z-index:60; display:flex; align-items:center; gap:6px;
   padding:6px 11px; border-radius:999px; cursor:pointer;
   background:var(--card); border:1px solid var(--line); color:var(--muted);
@@ -590,3 +590,25 @@ html[data-theme="dark"] .s-nav a.on{background:#402318;color:#ff9a6d}
 .syncbar .sb-sep{opacity:.45}
 .syncbar .sb-pending{color:var(--warn-ink,#8a5a00)}
 body[data-surface="gate"] .syncbar{display:none}
+
+/* ---------- زرار الرجوع (نفس المكان في كل الشاشات) ---------- */
+.backfab{
+  position:fixed; inset-inline-start:12px; bottom:calc(116px + env(safe-area-inset-bottom));
+  z-index:59; display:inline-flex; align-items:center; gap:6px;
+  padding:9px 13px; border-radius:999px; border:1px solid var(--line);
+  background:var(--card); color:var(--ink); font-weight:700; font-size:12.5px;
+  box-shadow:0 6px 18px rgba(0,0,0,.10); cursor:pointer;
+}
+.backfab:active{transform:translateY(1px)}
+body[data-surface="gate"] .backfab{display:none}
+
+/* ---------- زرار المساعد العائم ---------- */
+.aifab{
+  position:fixed; inset-inline-end:14px; bottom:calc(116px + env(safe-area-inset-bottom));
+  z-index:59; width:48px; height:48px; border-radius:50%;
+  display:grid; place-items:center; border:none; cursor:pointer;
+  background:var(--brand); color:#fff; box-shadow:0 8px 22px rgba(253,89,29,.35);
+}
+.aifab:active{transform:translateY(1px)}
+body[data-surface="gate"] .aifab{display:none}
+body[data-surface="restaurant"] .aifab, body[data-surface="rider"] .aifab{display:none}

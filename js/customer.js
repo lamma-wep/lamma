@@ -195,11 +195,7 @@ window.Customer = (function () {
             '<span style="width:34px;height:34px;border-radius:11px;background:var(--brand-soft);color:var(--brand-ink);display:grid;place-items:center">' + U.icon('book', 18) + '</span>' +
             '<span style="min-width:0"><b style="display:block;font-size:13.5px">' + I18N.t('احجز طاولة') + '</b><span class="tiny muted">تاريخ ووقت وعدد أفراد</span></span></a>' +
         '</div>' +
-        '<button class="card" data-act="aiOpen" style="width:100%;padding:13px;display:flex;gap:9px;align-items:center;margin:10px 0 4px;text-align:start">' +
-          '<span style="width:34px;height:34px;border-radius:11px;background:var(--brand-soft);color:var(--brand-ink);display:grid;place-items:center">' + U.icon('star', 18) + '</span>' +
-          '<span style="min-width:0"><b style="display:block;font-size:13.5px">' + I18N.t('اسأل لمّة') + '</b><span class="tiny muted">' + I18N.t('ميزانية أو دايت أو العروض أو طلبك') + '</span></span>' +
-          '<span style="margin-inline-start:auto;color:var(--muted)">' + U.icon('chev', 16) + '</span>' +
-        '</button>' +
+
 
         '<div class="sec-head"><h2>' + I18N.t('مطاعم قريبة منك') + '</h2><span class="small muted">' + (I18N.get() === 'en' ? U.n(list.length) + ' restaurants' : U.n(list.length) + ' ' + U.plural(list.length, 'مطعم', 'مطعمين', 'مطاعم')) + '</span></div>' +
         '<div class="r-grid">' + (list.length ? list.map(rCard).join('')
