@@ -438,9 +438,20 @@
 
   function book() {
     var cur = U.current();
-    var restaurants = DB.all('restaurants');
+    var restaurants = DB.all('restaurants').filter(function (x) { return !x.approval || x.approval === 'approved'; });
     var rid = cur.params.query.r || (restaurants[0] || {}).id;
     var r = DB.restaurant(rid);
+    // الحجز ممكن يكون مقفول من إدارة المنصة للمطعم ده
+    if (r && r.bookingsOn === false) {
+      document.body.setAttribute('data-surface', 'customer');
+      U.mount('<div class="phone"><div class="c-body" style="padding:28px 18px">' +
+        '<div class="card card-pad center"><b style="font-size:16px">الحجز مقفول دلوقتي في ' + U.esc(r.name) + '</b>' +
+        '<p class="small muted" style="margin:8px 0 14px">تقدر تطلب دليفري أو استلام عادي من نفس المطعم.</p>' +
+        '<a class="btn btn-brand btn-block" href="#/c/r/' + U.esc(r.id) + '">افتح المنيو واطلب</a>' +
+        '<a class="btn btn-ghost btn-block" style="margin-top:8px" href="#/c/home">رجوع للرئيسية</a></div>' +
+        '</div></div>');
+      return;
+    }
     var dates = [];
     for (var i = 0; i < 7; i++) {
       var d = new Date(); d.setDate(d.getDate() + i);

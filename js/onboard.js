@@ -44,6 +44,7 @@ window.ONBOARD = (function () {
         '<button class="btn btn-ghost grow" data-act="obBack">رجوع</button>' +
       '</div>'
     ));
+    bind();
   }
 
   function createScreen() {
@@ -62,6 +63,7 @@ window.ONBOARD = (function () {
         '<p class="tiny muted" style="margin:8px 0 0">بعد الإنشاء تقدر تضيف المنيو والطاولات والموظفين من إدارة المطعم.</p>' +
       '</div>'
     ));
+    bind();
   }
 
 
@@ -152,13 +154,12 @@ window.ONBOARD = (function () {
   }
 
   function render() {
-    bind();
     if (!SB.configured()) {
       U.mount(box('<div class="card card-pad">حساب المطعم مش متاح على الجهاز ده دلوقتي.</div>'));
       return;
     }
     if (SB.user()) { enter(); return; }
-    signInScreen();
+    signInScreen();   // بتركّب الشاشة وبعدها بتربط الأزرار
   }
 
   // الشاشة دي هي باب المطاعم الجديدة: #/owner
