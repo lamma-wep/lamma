@@ -149,7 +149,7 @@ window.Gate = (function () {
         if (!/^0\d{9,10}$/.test(ph2)) { U.toast('رقم الموبايل أرقام بس، ويبدأ بـ 0 ويكون ١٠ أو ١١ رقم', 'bad'); return; }
         if (window.DB && DB.mode === 'cloud') {
           el.disabled = true;
-          SB.signInPhone(ph2, pw2).then(function () {
+          SB.signInPhone(ph2, pw2).then(function () { return DB.loadCustomer(); }).then(function () {
             var p2 = DB.all('profile')[0] || {};
             var nm2 = (p2 && p2.name) || '';
             Session.set('customer', { role: 'customer', name: nm2, phone: ph2, governorate: (p2 && p2.governorate) || '', at: Date.now() });

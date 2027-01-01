@@ -321,7 +321,7 @@ window.DB = (function () {
       if (col === 'inventory' && changes && changes.waste) saveWaste(row);
       var r = toRowFor(col, row);
       if (r) pushRow(tableFor(col), r);
-      if (col === 'profile') saveLocalProfile();
+      if (col === 'profile') { saveLocalProfile(); api.saveCustomer(); }
       return row;
     },
 
@@ -444,6 +444,49 @@ window.DB = (function () {
         try { localStorage.setItem(LS_ACTIVE, rid); } catch (e) {}
         return SYNC.pull(null, true).then(function () { rebuild(); emit('*'); return api.restaurant(rid); });
       });
+    },
+
+
+    /* ---- حساب العميل: العنوان من الحساب مش من الكود ---- */
+    loadCustomer: function () {
+      if (!CLOUD || !window.SB || !SB.user || !SB.user()) return Promise.resolve(null);
+      var uid = SB.user().id;
+      return Promise.all([
+        SB.get('customers', 'select=*&id=' + SB.eq(uid)).catch(function () { return []; }),
+        SB.get('customer_addresses', 'select=*&customer_id=' + SB.eq(uid)).catch(function () { return []; })
+      ]).then(function (res) {
+        var c = (res[0] || [])[0] || {};
+        var addrs = (res[1] || []).map(function (a) {
+          return { id: a.id, label: a.label || 'عنوان', text: a.address || '', selected: !!a.is_default };
+        }).filter(function (a) { return a.text; });
+        var prof = (state.profile || [])[0] || localProfile();
+        var next = Object.assign({}, prof, {
+          name: c.name || prof.name || '',
+          phone: c.phone || prof.phone || '',
+          governorate: c.governorate || prof.governorate || '',
+          address: c.address || prof.address || '',
+          points: c.points != null ? Number(c.points) : Number(prof.points || 0),
+          addresses: addrs.length ? addrs : (prof.addresses || [])
+        });
+        state.profile = [next];
+        saveLocalProfile();
+        emit('profile');
+        return next;
+      }).catch(function () { return null; });
+    },
+
+    // حفظ بيانات العميل في حسابه (اسم/موبايل/محافظة/عنوان + العناوين)
+    saveCustomer: function () {
+      if (!CLOUD || !window.SB || !SB.user || !SB.user()) return Promise.resolve(null);
+      var prof = (state.profile || [])[0] || {};
+      var uid = SB.user().id;
+      var row = {
+        name: prof.name || null,
+        phone: prof.phone || null,
+        governorate: prof.governorate || null,
+        address: prof.address || null
+      };
+      return SB.patch('customers', 'id=' + SB.eq(uid), row).catch(function (e) { fail(e, 'customer'); });
     },
 
     /* ---- إحصائيات المطعم ---- */

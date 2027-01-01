@@ -106,7 +106,7 @@ window.Customer = (function () {
         '<a class="iconbtn on-brand" href="#/c/cart" aria-label="السلة">' + U.icon('cart', 19) +
           (Cart.count() ? '<span class="badge">' + U.n(Cart.count()) + '</span>' : '') + '</a>' +
       '</div>' +
-      (opts.noLoc ? '' : '<div class="loc">' + U.icon('pin', 15) + '<span class="thin">التوصيل إلى</span> <b>سوهاج · الحواشية</b>' + '<span class="chev">' + U.icon('chevDown', 14) + '</span></div>') +
+      (opts.noLoc ? '' : locBar()) +
       (opts.search === false ? '' : '<div class="searchbar">' +
         '<div class="fieldbox">' +
           '<span style="color:#a89f96">' + U.icon('search', 19) + '</span>' +
@@ -115,6 +115,43 @@ window.Customer = (function () {
         '<button class="fbtn" data-act="filters">' + U.icon('filter', 20) + '</button>' +
       '</div>') +
       '</header>';
+  }
+
+
+  /* ---------------- عنوان التوصيل في الهيدر ----------------
+     مفيش عنوان مكتوب في الكود. الضيف بيشوف ترابيزته (هو ترابيزة بس)،
+     والعميل بيشوف عنوانه المحفوظ، ولو مفيش عنوان بنطلبه منه صريح. */
+  function myProfile() { return DB.all('profile')[0] || null; }
+  function myAddresses() {
+    var p = myProfile() || {};
+    var list = (p.addresses || []).filter(function (a) { return a && a.text; });
+    return list;
+  }
+  function selectedAddress() {
+    var p = myProfile() || {};
+    if (p.address) return p.address;
+    var list = myAddresses();
+    var def = list.filter(function (a) { return a.selected; })[0] || list[0];
+    return def ? def.text : '';
+  }
+  function locBar() {
+    if (U.isGuest()) {
+      var tno = (window.LAN && LAN.tableFromUrl && LAN.tableFromUrl()) || (Cart.get() || {}).tableNo || '';
+      return '<div class="loc">' + U.icon('pin', 15) +
+        (tno ? '<span class="thin">الطلب على ترابيزة</span> <b>' + U.n(tno) + '</b>'
+             : '<span class="thin">امسح كود الترابيزة عشان تطلب</span>') +
+        '</div>';
+    }
+    var addr = selectedAddress();
+    if (!addr) {
+      return '<a class="loc" href="#/c/account" style="color:var(--brand-ink)">' + U.icon('pin', 15) +
+        '<b>حدد عنوانك</b><span class="chev">' + U.icon('chev', 14) + '</span></a>';
+    }
+    var list = myAddresses();
+    var short = addr.length > 34 ? addr.slice(0, 34) + '…' : addr;
+    return '<div class="loc" data-act="addrSwitch" style="cursor:pointer">' + U.icon('pin', 15) +
+      '<span class="thin">التوصيل إلى</span> <b>' + esc(short) + '</b>' +
+      (list.length > 1 ? '<span class="chev">' + U.icon('chevDown', 14) + '</span>' : '') + '</div>';
   }
 
   /* ---------------- الرئيسية ---------------- */
@@ -600,7 +637,11 @@ window.Customer = (function () {
 
     if (!name) { U.toast('اكتب الاسم', 'bad'); return; }
     if (!/^0\d{9,10}$/.test(phone)) { U.toast('رقم الموبايل أرقام بس، ويبدأ بـ 0 ويكون ١٠ أو ١١ رقم', 'bad'); return; }
-    if (c.type === 'delivery' && !addr) { U.toast('اكتب العنوان', 'bad'); return; }
+    if (c.type === 'delivery' && !addr) {
+      U.toast('اكتب عنوان التوصيل الأول', 'bad');
+      if (!U.$('#cAddr')) U.go('c/account');
+      return;
+    }
     if (c.type === 'dinein' && !tableNo) { U.toast('اختار رقم الترابيزة', 'bad'); return; }
 
     // النقاط بتتحسب قبل ما السلة تتفضى
@@ -707,6 +748,26 @@ window.Customer = (function () {
         });
         U.toast('انت سجلت في الانتظار · هناديك', 'ok');
       }
+      if (act === 'addrSwitch') {
+        var list = myAddresses();
+        if (list.length < 2) { U.go('c/account'); return; }
+        U.modal('<h3 style="margin:0 0 10px;font-size:17px">عنوان التوصيل</h3>' +
+          list.map(function (a, i) {
+            return '<button class="btn btn-ghost btn-block" style="margin-bottom:8px;justify-content:flex-start" data-act="addrPick" data-i="' + i + '">' +
+              esc(a.label || 'عنوان') + ' — ' + esc(a.text) + '</button>';
+          }).join('') +
+          '<button class="btn btn-brand btn-block" data-act="addrNew">عنوان جديد</button>');
+        return;
+      }
+      if (act === 'addrPick') {
+        var idx = Number(el.getAttribute('data-i'));
+        var prof = myProfile(); if (!prof) return;
+        var l2 = myAddresses().map(function (a, i) { return Object.assign({}, a, { selected: i === idx }); });
+        DB.patch('profile', prof.id, { addresses: l2, address: (l2[idx] || {}).text || prof.address });
+        U.closeModal(); U.render();
+        return;
+      }
+      if (act === 'addrNew') { U.closeModal(); U.go('c/account'); return; }
       if (act === 'otype') {
         var want = el.getAttribute('data-t');
         if (U.isGuest() && want !== 'dinein') { U.requireAccount('الطلب دليفري أو استلام'); return; }
