@@ -186,6 +186,10 @@
           '</div>' +
         '</div>' +
 
+        (U.isGuest() ? '<div class="card card-pad" style="margin-top:12px;background:var(--brand-soft);border-color:transparent">' +
+          '<b style="font-size:15px">اعمل حسابك عشان تطلب</b>' +
+          '<p class="small muted" style="margin:6px 0 10px">بتحفظ طلباتك وعناوينك ونقاطك، وتقدر تتابع الطلب لحظة بلحظة.</p>' +
+          '<button class="btn btn-brand btn-block" data-act="openAuth">تسجيل الدخول أو حساب جديد</button></div>' : '') +
         '<div class="card card-pad" style="margin-top:12px;background:var(--brand-soft);border-color:transparent">' +
           '<div class="row-between"><div><b style="font-size:14px">نقاط لمّة</b>' +
             '<div class="tiny" style="color:var(--brand-ink)">كل 10 جنيه = نقطة · كل 10 نقاط = 1 جنيه خصم</div></div>' +
@@ -495,7 +499,12 @@
 
         '<div class="sec-head"><h2 style="font-size:15px">وقت البداية</h2></div>' +
         '<div class="card card-pad" style="padding:12px">' +
-          '<div class="row" style="gap:10px">' +
+          '<div class="row-between" style="margin-bottom:2px">' +
+            '<div><b style="font-size:16px">' + U.n(hh === 0 ? 12 : (hh > 12 ? hh - 12 : hh)) + ' ' + (hh < 12 ? 'ص' : 'م') + (mm ? ':' + U.pad(mm) : '') + '</b>' +
+            '<div class="tiny muted">أقرب وقت متاح</div></div>' +
+            '<button class="btn btn-sm btn-ghost" data-act="bkChangeTime">غيّر الوقت</button>' +
+          '</div>' +
+          '<div id="bkTimeBox" style="display:none;margin-top:10px"><div class="row" style="gap:10px">' +
             '<div class="field grow" style="margin:0"><label>الساعة</label><select class="select" id="bkHour">' +
               Array.from({ length: 24 }).map(function (_, i) {
                 return '<option value="' + i + '" ' + (i === hh ? 'selected' : '') + '>' + U.n(i === 0 ? 12 : (i > 12 ? i - 12 : i)) + ' ' + (i < 12 ? 'ص' : 'م') + '</option>';
@@ -505,7 +514,7 @@
                 return '<option value="' + m + '" ' + (m === mm ? 'selected' : '') + '>' + U.pad(m) + '</option>';
               }).join('') + '</select></div>' +
           '</div>' +
-          '<div class="tiny muted" style="margin-top:8px">وقت البداية بأي دقيقة داخل مواعيد المطعم · دلوقتي ' + U.when(Date.now()) + '</div>' +
+          '<div class="tiny muted" style="margin-top:8px">وقت البداية بأي دقيقة داخل مواعيد المطعم · دلوقتي ' + U.when(Date.now()) + '</div></div>' +
         '</div>' +
         '<div class="sec-head"><h2 style="font-size:15px">مدة الحجز</h2></div>' +
         '<div class="chips">' + [[60, 'ساعة'], [90, 'ساعة ونص'], [120, 'ساعتين'], [180, '٣ ساعات']].map(function (d) {
@@ -575,6 +584,10 @@
     U.on(U.$('#bkName'), 'input', function (e) { bkDraft.name = e.target.value; });
     U.on(U.$('#bkPhone'), 'input', function (e) { bkDraft.phone = e.target.value; });
     U.on(U.$('#bkR'), 'change', function (e) { U.go('c/book?r=' + e.target.value + '&d=' + date + '&h=' + hh + '&mi=' + mm + '&dur=' + dur + '&p=' + people); });
+    U.on(U.$('[data-act="bkChangeTime"]'), 'click', function () {
+      var box = U.$('#bkTimeBox');
+      if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    });
     U.on(U.$('#bkHour'), 'change', function (e) { U.go('c/book?r=' + rid + '&d=' + date + '&h=' + e.target.value + '&mi=' + mm + '&dur=' + dur + '&p=' + people); });
     U.on(U.$('#bkMin'), 'change', function (e) { U.go('c/book?r=' + rid + '&d=' + date + '&h=' + hh + '&mi=' + e.target.value + '&dur=' + dur + '&p=' + people); });
     U.delegate(U.$('#app'), 'click', function (el) {
@@ -705,6 +718,7 @@
       U.render();
       return;
     }
+    if (a === 'openAuth') { if (window.openAuthScreen) window.openAuthScreen(); return; }
     if (a === 'invite') {
       var pf = DB.all('profile')[0];
       if (pf) {

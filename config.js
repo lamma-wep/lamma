@@ -19,3 +19,6 @@ window.LAMMA_CONFIG = {
   //   أي نشر تحت /lamma-staff/ بيفتح على دخول الموظفين.
   entry: ''
 };
+
+// عنوان تطبيق العملاء — الـQR اللي على الترابيزة بيفتح عليه
+window.LAMMA_CUSTOMER_URL = 'https://la-mma.pages.dev';

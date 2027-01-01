@@ -50,7 +50,7 @@ window.Staff = (function () {
     opts = opts || {};
     var r = rest(), s = DB.settings(), st = DB.stats(r.id);
     // شاشات الموظفين مصممة للابتوب. على الموبايل بنقول ده بوضوح بدل تخطيط مكسور
-    var phoneOk = active === 'r/settings' || active === 'r/owner';
+    var phoneOk = active === 'r/settings' || active === 'r/owner' || active === 'r/board';
     if (window.innerWidth < 900 && !phoneOk && sessionStorage.getItem('lamma.forceStaff') !== '1') {
       document.body.setAttribute('data-surface', 'gate');
       U.mount('<div class="gate"><div class="box" style="max-width:520px">' +
@@ -89,7 +89,8 @@ window.Staff = (function () {
           '<div class="s-top">' +
             '<div class="rname">' + esc(r.name) + '<span>' + esc(r.branch) + ' · ' + esc(r.area) + '</span></div>' +
             '<div class="spacer"></div>' +
-            '<span class="pill ' + (r.open ? 'ok' : 'bad') + '"><span class="dot"></span>' + (r.open ? 'مفتوح الآن' : 'مقفول') + '</span>' +
+            '<div class="row" style="gap:7px"><span class="small" style="font-weight:700;color:' + (r.open ? 'var(--ok-ink,#1d7a4d)' : 'var(--bad)') + '">' + (r.open ? 'مفتوح' : 'مقفول') + '</span>' +
+              '<div class="switch ' + (r.open ? 'on' : '') + '" data-act="toggleOpen" title="افتح أو اقفل المطعم"></div></div>' +
             '<div class="row" style="gap:7px"><span class="small" style="font-weight:700;color:var(--muted)">استقبال الطلبات</span>' +
               '<div class="switch ' + (s.accepting ? 'on' : '') + '" data-act="toggleAccept"></div></div>' +
             I18N.btn() +
@@ -569,6 +570,14 @@ window.Staff = (function () {
       var a = el.getAttribute('data-act');
       if (a === 'theme') { U.theme.toggle(); U.render(); }
       if (a === 'signOut') { Session.signOut('restaurant'); U.go(''); U.render(); }
+      if (a === 'toggleOpen') {
+        var ro = rest();
+        var next = !ro.open;
+        DB.patch('restaurants', ro.id, { open: next });
+        U.toast(next ? 'المطعم مفتوح للعملاء' : 'المطعم مقفول دلوقتي', next ? 'ok' : 'bad');
+        U.render();
+        return;
+      }
       if (a === 'toggleAccept') {
         var s = DB.settings();
         DB.patchSettings({ accepting: !s.accepting });

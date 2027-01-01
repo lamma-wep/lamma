@@ -51,6 +51,14 @@ window.Gate = (function () {
     }
     return _govs || ['سوهاج'];
   }
+  var wantAuth = false;   // المستخدم طلب شاشة الحساب بنفسه
+  function openAuth() {
+    wantAuth = true;
+    if (!location.hash || location.hash === '#/') U.render();
+    else location.hash = '#/';
+  }
+  window.openAuthScreen = openAuth;
+
   function render() {
     // رجع من جوجل/فيسبوك؟ نقرا الجلسة، ولو الحساب ناقص بيانات نكمّلها مرة واحدة
     var cameFromOAuth = !!window.__lammaJustAuthed;
@@ -79,6 +87,12 @@ window.Gate = (function () {
       U.go(role === 'restaurant' ? 'r/board' : role === 'rider' ? 'd/home' : 'c/home');
       return;
     }
+    // تطبيق العملاء بيفتح على المطاعم على طول. شاشة الحساب بتظهر لما نحتاجها بس
+    if (!wantAuth) {
+      Session.set('customer', { role: 'customer', guest: true, at: Date.now() });
+      U.go('c/home');
+      return;
+    }
     document.body.setAttribute('data-surface', 'gate');
     U.mount(
       '<div class="gate"><div class="box">' +
@@ -104,7 +118,8 @@ window.Gate = (function () {
                   return '<option>' + g + '</option>';
                 }).join('') + '</select></div>' +
               '<button class="btn btn-brand btn-block" data-act="gateCreate">إنشاء الحساب والدخول</button>' +
-              '<p class="tiny muted" style="margin:8px 0 0">الاسم ورقم الموبايل والمحافظة وكلمة سر. العنوان بنطلبه أول مرة تطلب دليفري.</p>'
+              '<p class="tiny muted" style="margin:8px 0 0">الاسم ورقم الموبايل والمحافظة وكلمة سر. العنوان بنطلبه أول مرة تطلب دليفري.</p>' +
+              '<button class="btn btn-ghost btn-block" style="margin-top:10px" data-act="gateLater">اتفرج على المطاعم من غير حساب</button>'
             : socialBlock() +
               '<div class="field"><label>رقم الموبايل</label><input class="input" id="gPhone" inputmode="tel" placeholder="01001234567"></div>' +
               '<div class="field"><label>كلمة السر</label><input class="input" id="gPass" type="password" placeholder="••••••" autocomplete="current-password"></div>' +
@@ -136,6 +151,7 @@ window.Gate = (function () {
     }
     U.delegate(U.$('#app'), 'click', function (el) {
       var act = el.getAttribute('data-act');
+      if (act === 'gateLater') { wantAuth = false; U.go('c/home'); return; }
       if (act === 'gateTab') { gateTab = el.getAttribute('data-tab'); oauthErr = null; render(); return; }
       if (act === 'gateCreate') {
         var nm = U.val('#gName').trim(), ph = U.val('#gPhone').trim();

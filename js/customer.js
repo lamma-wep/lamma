@@ -112,6 +112,7 @@ window.Customer = (function () {
           '<span style="color:#a89f96">' + U.icon('search', 19) + '</span>' +
           '<input id="q" type="search" placeholder="دوّر على مطعم أو أكلة" value="' + esc(opts.q || '') + '">' +
         '</div>' +
+        '<button class="fbtn" data-act="scanQR" title="امسح كود الترابيزة" aria-label="امسح كود الترابيزة" style="background:var(--surface);color:var(--brand-ink);border:1px solid var(--line)">' + U.icon('qr', 20) + '</button>' +
         '<button class="fbtn" data-act="filters">' + U.icon('filter', 20) + '</button>' +
       '</div>') +
       '</header>';
@@ -137,10 +138,13 @@ window.Customer = (function () {
   function locBar() {
     if (U.isGuest()) {
       var tno = (window.LAN && LAN.tableFromUrl && LAN.tableFromUrl()) || (Cart.get() || {}).tableNo || '';
-      return '<div class="loc">' + U.icon('pin', 15) +
-        (tno ? '<span class="thin">الطلب على ترابيزة</span> <b>' + U.n(tno) + '</b>'
-             : '<span class="thin">امسح كود الترابيزة عشان تطلب</span>') +
-        '</div>';
+      if (tno) {
+        return '<div class="loc">' + U.icon('pin', 15) +
+          '<span class="thin">الطلب على ترابيزة</span> <b>' + U.n(tno) + '</b></div>';
+      }
+      return '<button class="loc" data-act="scanQR" style="border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:14px;padding:8px 12px;font:inherit;font-weight:800;display:flex;align-items:center;gap:7px;width:100%">' +
+        U.icon('qr', 17) + '<span>امسح كود الترابيزة عشان تطلب</span>' +
+        '<span style="margin-inline-start:auto;opacity:.9">' + U.icon('chev', 15) + '</span></button>';
     }
     var addr = selectedAddress();
     if (!addr) {
@@ -323,7 +327,8 @@ window.Customer = (function () {
     if (i.grams && i.grams.chicken) grams.push('فراخ ' + U.n(i.grams.chicken) + ' جم');
     if (i.grams && i.grams.rice) grams.push('رز ' + U.n(i.grams.rice) + ' جم');
     if (i.kcal) grams.push(U.n(i.kcal) + ' كالوري');
-    return '<div class="m-item" data-act="openItem" data-id="' + esc(i.id) + '" data-r="' + esc(r.id) + '">' +
+    var hasOpts = (i.sizes && i.sizes.length > 1) || (i.extras && i.extras.length);
+    return '<div class="m-item" data-act="' + (hasOpts ? 'openItem' : 'quickAdd') + '" data-id="' + esc(i.id) + '" data-r="' + esc(r.id) + '">' +
       '<div class="txt"><h4>' + esc(i.name) + '</h4>' +
         '<p class="desc">' + esc(i.desc || '') + '</p>' +
         (grams.length ? '<p class="desc" style="color:var(--brand-ink);font-weight:700">' + grams.join(' · ') + '</p>' : '') +
@@ -349,7 +354,7 @@ window.Customer = (function () {
     });
     if (item.kcal) grams.push('<span class="pill">' + U.n(item.kcal) + ' كالوري</span>');
 
-    var sizes = item.sizes || [{ name: '', delta: 0 }];
+    var sizes = (item.sizes && item.sizes.length) ? item.sizes : [{ name: '', delta: 0 }];
     var extras = item.extras || [];
     var picked = { size: sizes[0], extras: [], qty: 1 };
 
@@ -563,11 +568,33 @@ window.Customer = (function () {
       '<div class="row-between" style="margin-bottom:10px"><b style="font-size:14px">انت على ترابيزة ' + U.n(no) + '</b>' +
         '<span class="tiny muted">' + esc(r.name) + '</span></div>' +
       '<div class="row" style="gap:8px">' +
-        '<button class="btn btn-ghost grow" data-act="callWaiter" data-r="' + esc(r.id) + '" data-t="' + esc(no) + '">نادي الويتر</button>' +
+        (tableHasOrder(r.id, no)
+          ? '<button class="btn btn-brand grow" data-act="addToTableOrder" data-r="' + esc(r.id) + '">أضف للطلب</button>'
+          : '<button class="btn btn-brand grow" data-act="callWaiter" data-r="' + esc(r.id) + '" data-t="' + esc(no) + '">نادي الويتر</button>') +
         '<button class="btn btn-ghost grow" data-act="askBill" data-r="' + esc(r.id) + '" data-t="' + esc(no) + '">الحساب</button>' +
-        '<button class="btn btn-brand grow" data-act="leftTable" data-r="' + esc(r.id) + '" data-t="' + esc(no) + '">مشيت</button>' +
-      '</div></div>';
+      '</div>' +
+      '<button data-act="leftTable" data-r="' + esc(r.id) + '" data-t="' + esc(no) + '" ' +
+        'style="margin-top:10px;background:none;border:0;padding:0;font:inherit;font-size:12.5px;color:var(--muted);text-decoration:underline;cursor:pointer">مشيت · فضّي الترابيزة</button>' +
+      '</div>';
   }
+  function tableHasOrder(rid, no) {
+    return DB.all('orders').some(function (o) {
+      return o.restaurantId === rid && String(o.tableNo) === String(no) &&
+        ['done', 'delivered', 'canceled', 'cancelled'].indexOf(String(o.status || '')) < 0;
+    });
+  }
+  function freeTable(lr, lt) {
+    var done = function () { U.toast('تمام، الترابيزة فضيت', 'ok'); U.go('c/home'); };
+    var trow = DB.all('tables').filter(function (t) { return t.restaurantId === lr && Number(t.no) === Number(lt); })[0];
+    var tcode = (trow && trow.orderCode) || '';
+    if (!tcode) {
+      var myOrd = DB.all('orders').filter(function (o) { return o.restaurantId === lr && Number(o.tableNo) === Number(lt) && o.code; })[0];
+      if (myOrd) tcode = myOrd.code;
+    }
+    if (window.SB && SB.rpc) SB.rpc('table_free', { p_restaurant: lr, p_table: Number(lt), p_code: tcode || null }).then(done).catch(done);
+    else done();
+  }
+
   function sendTableCall(rid, no, kind, okMsg) {
     if (!(window.SB && SB.insert)) { U.toast('محتاج نت عشان تبعت النداء', 'bad'); return; }
     SB.insert('table_calls', { restaurant_id: rid, table_no: Number(no), kind: kind })
@@ -918,14 +945,22 @@ window.Customer = (function () {
         U.confirm('نفضّي السلة؟', 'فضّي', function () { Cart.reset(); U.render(); }, true);
       }
       if (act === 'placeOrder') { placeOrder(); }
+      if (act === 'quickAdd') {
+        var qr = DB.restaurant(el.getAttribute('data-r'));
+        var qi = null;
+        if (qr) qr.menu.forEach(function (c) { c.items.forEach(function (x) { if (x.id === el.getAttribute('data-id')) qi = x; }); });
+        if (!qi) return;
+        if (qi.available === false) { U.toast('الصنف ده خلص', 'bad'); return; }
+        Cart.add({ id: qi.id, name: qi.name, price: qi.price, qty: 1 }, qr.id);
+        U.render();
+        return;
+      }
+      if (act === 'addToTableOrder') { var ar = el.getAttribute('data-r'); if (ar) U.go('c/r/' + ar); return; }
       if (act === 'callWaiter') { sendTableCall(el.getAttribute('data-r'), el.getAttribute('data-t'), 'waiter', 'ناديت الويتر، جاي'); return; }
       if (act === 'askBill') { sendTableCall(el.getAttribute('data-r'), el.getAttribute('data-t'), 'bill', 'طلبت الحساب، جاي'); return; }
       if (act === 'leftTable') {
         var lr = el.getAttribute('data-r'), lt = el.getAttribute('data-t');
-        el.disabled = true;
-        var done = function () { U.toast('تمام، الترابيزة فضيت', 'ok'); U.go('c/home'); };
-        if (window.SB && SB.rpc) SB.rpc('table_free', { p_restaurant: lr, p_table: Number(lt) }).then(done).catch(done);
-        else done();
+        U.confirm('مشيت من الترابيزة؟ هتفضى وتقفل الحساب عليها.', 'أيوه مشيت', function () { freeTable(lr, lt); }, true);
         return;
       }
       if (act === 'notify') { askNotify(); }

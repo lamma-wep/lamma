@@ -9,10 +9,16 @@
   function rest() { return Staff.rest(); }
 
   // لينك الموقع اللي الموبايل هيفتحه. مفيش عنوان افتراضي متخيل.
-  function qrBase() { return String((DB.settings() || {}).qrBase || '').trim(); }
+  function qrBase() {
+    var saved = String((DB.settings() || {}).qrBase || '').trim();
+    return saved || siteBaseNow();   // لو المالك محطش لينك، بناخده من العنوان اللي اللوحة مفتوحة عليه
+  }
   // لينك الموقع الحالي نفسه (بيتحسب من مكان ما البرنامج مفتوح دلوقتي)
   function siteBaseNow() {
     try {
+      // لو اللوحة مفتوحة على نسخة الموظفين، الـQR لازم يفتح نسخة العملاء
+      var cust = String(window.LAMMA_CUSTOMER_URL || '').trim();
+      if (cust) return cust.replace(/\/?$/, '/') + 't/';
       var dir = location.pathname.replace(/[^\/]*$/, '');
       return location.origin + dir + 't/';
     } catch (e) { return ''; }
@@ -44,7 +50,7 @@
           '<button class="btn" data-act="saveQRBase" style="align-self:flex-end">حفظ اللينك</button>' +
           '<button class="btn btn-ghost" data-act="autoQRBase" style="align-self:flex-end">لينك الموقع الحالي</button>' +
         '</div>' +
-        (qrBaseOk() ? '' : '<div class="card card-pad" style="margin-top:10px;background:var(--warn-soft);border-color:transparent"><b style="font-size:13px">لسه مفيش لينك</b><p class="small" style="margin:4px 0 0">حط لينك الموقع الحقيقي اللي بيفتح من موبايل العميل، وبعدها نقدر نطبع QR لكل ترابيزة. اللينك اللي على الترابيزة لازم يشتغل من أي موبايل، مش من شبكة المطعم بس.</p></div>') +
+        '<p class="tiny muted" style="margin:8px 0 0">اللينك بيتظبط لوحده من العنوان اللي اللوحة مفتوحة عليه — عدّله بس لو المطعم عنده عنوان تاني.</p>' +
         '<p class="tiny muted" style="margin:8px 0 0">الـQR بيحمل اللينك ده + رقم الترابيزة، ففتحه بيفتح المنيو والطلب على ترابيزة رقمها متثبت.</p>' +
       '</div>' +
 

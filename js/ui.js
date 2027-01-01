@@ -466,7 +466,10 @@ window.U = (function () {
       '</div>',
       { after: function () {
           var b = $('#needAcc');
-          if (b) b.addEventListener('click', function () { closeModal(); location.hash = '#/'; });
+          if (b) b.addEventListener('click', function () {
+            closeModal();
+            if (window.openAuthScreen) window.openAuthScreen(); else location.hash = '#/';
+          });
         } }
     );
   }
@@ -601,6 +604,14 @@ window.U = (function () {
       }
       var need = nm.indexOf('r/') === 0 ? 'restaurant' : nm.indexOf('d/') === 0 ? 'rider' : nm.indexOf('c/') === 0 ? 'customer' : null;
       var has = need && window.Session ? Session.get(need) : true;
+      // تطبيق العملاء بيفتح على المطاعم من غير حساب — الحساب بنطلبه وقت الطلب بس
+      if (need === 'customer' && !has) {
+        var openForGuest = { 'c/home': 1, 'c/r/:id': 1, 'c/cart': 1, 'c/assist': 1, 'c/account': 1 };
+        if (openForGuest[nm]) {
+          Session.set('customer', { role: 'customer', guest: true, at: Date.now() });
+          has = true;
+        }
+      }
       if (need && !has) {
         mount('<div style="padding:40px;text-align:center">لازم تدخل الأول. <a href="#/" style="color:var(--brand)">شاشة الدخول</a></div>');
         setTimeout(function () { location.hash = '#/'; }, 10);
