@@ -552,9 +552,12 @@
               '<td class="mono small">' + esc(x.code) + '</td>' +
               '<td class="mono small">' + esc(x.phone) + '</td>' +
               '<td><button class="switch ' + (x.active ? 'on' : '') + '" data-act="toggleStaff" data-id="' + esc(x.id) + '"></button></td>' +
-              '<td><button class="btn btn-sm btn-ghost" data-act="delStaff" data-id="' + esc(x.id) + '">مسح</button></td></tr>';
+              '<td>' + (x.role === 'مالك مطعم'
+                ? '<span class="tiny muted">حساب المطعم</span>'
+                : '<button class="btn btn-sm btn-ghost" data-act="delStaff" data-id="' + esc(x.id) + '">مسح</button>') + '</td></tr>';
           }).join('') +
-          '</tbody></table></div>' +
+          '</tbody></table>' +
+          '<p class="tiny muted" style="margin:10px 14px 14px">حساب صاحب المطعم ومطعمه وفروعه مش بيتمسحوا من هنا — ده من إدارة لمّة بس.</p></div>' +
 
       '</div>';
 
@@ -984,6 +987,8 @@
     if (a === 'openStaff') staffFile(el.getAttribute('data-id'));
     if (a === 'delStaff') {
       var sid = el.getAttribute('data-id');
+      var srow = DB.get('staff', sid);
+      if (srow && srow.role === 'مالك مطعم') { U.toast('حساب صاحب المطعم مش بيتشال من هنا', 'bad'); return; }
       U.confirm('تمسح الموظف ده؟', 'امسح', function () { DB.remove('staff', sid); U.render(); }, true);
     }
     if (a === 'perm') {
