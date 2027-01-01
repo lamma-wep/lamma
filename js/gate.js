@@ -36,9 +36,11 @@ window.Gate = (function () {
   var gateTab = 'new';
   function render() {
     // رجع من جوجل/فيسبوك؟ نقرا الجلسة، ولو الحساب ناقص بيانات نكمّلها مرة واحدة
-    var cameFromOAuth = false;
-    try { cameFromOAuth = !!(window.SB && SB.oauthFinish && SB.oauthFinish()); } catch (e) {}
-    if (cameFromOAuth) { afterOAuth(); return; }
+    var cameFromOAuth = !!window.__lammaJustAuthed;
+    if (!cameFromOAuth) {
+      try { cameFromOAuth = !!(window.SB && SB.oauthFinish && SB.oauthFinish()); } catch (e) {}
+    }
+    if (cameFromOAuth) { window.__lammaJustAuthed = false; afterOAuth(); return; }
     // نسخة الموظفين: مفيش شاشة عملاء خالص
     if (window.U && U.entry && U.entry() === 'staff') {
       if (Session.get('restaurant')) { U.go('r/board'); return; }

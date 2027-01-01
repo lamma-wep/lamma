@@ -470,6 +470,12 @@ window.U = (function () {
     mount('<div style="padding:40px;text-align:center">الصفحة مش موجودة. <a href="#/" style="color:var(--brand)">ارجع للبداية</a></div>');
   }
   function start() {
+    // رجوع من جوجل/فيسبوك: الجلسة بتيجي في اللينك، بنقراها قبل أي حاجة
+    try {
+      if (window.SB && SB.oauthFinish && /access_token=/.test(location.hash + location.search)) {
+        if (SB.oauthFinish()) window.__lammaJustAuthed = true;
+      }
+    } catch (e) {}
     window.addEventListener('hashchange', render);
     render();
   }
