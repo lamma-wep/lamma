@@ -196,6 +196,7 @@ window.MAP = (function () {
       branch: s(r.branch),
       type: s(r.type) || 'delivery',
       tableNo: r.table_no == null ? null : s(r.table_no),
+      customerId: s(r.customer_id),
       customerName: s(r.customer_name),
       phone: s(r.phone),
       address: s(r.address),

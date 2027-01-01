@@ -1,6 +1,28 @@
 <!doctype html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
+<script>
+/* لينك QR الترابيزة: /t/<المطعم>/<الترابيزة> — بنحوّله لصفحة التطبيق مع الترابيزة
+   عشان ملفات الموقع تتحمّل من الجذر وتفتح المنيو على طول. */
+(function () {
+  var m = (location.pathname || '').match(/^\/t\/([^\/]+)\/([^\/]+)\/?$/);
+  if (m) {
+    var rid = decodeURIComponent(m[1]), tno = decodeURIComponent(m[2]);
+    try {
+      // اللي فتح اللينك من ترابيزة مش محتاج حساب عشان يشوف المنيو
+      var all = {};
+      try { all = JSON.parse(localStorage.getItem('lamma.sessions.v3') || '{}') || {}; } catch (e) {}
+      if (!all.customer) {
+        all.customer = { role: 'customer', name: 'ضيف', phone: '', guest: true, at: Date.now() };
+        all.last = 'customer';
+        localStorage.setItem('lamma.sessions.v3', JSON.stringify(all));
+      }
+    } catch (e) {}
+    location.replace('/#/c/r/' + encodeURIComponent(rid) + '?t=' + encodeURIComponent(tno));
+  }
+})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fd591d">
