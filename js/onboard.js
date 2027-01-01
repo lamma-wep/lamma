@@ -66,13 +66,25 @@ window.ONBOARD = (function () {
   }
 
 
+
+  // مشاركة كود الاسترجاع على واتساب: واتساب بيفتح برسالة جاهزة، والمستخدم بيختار
+  // يبعتها لنفسه أو للمطعم. مفيش API ولا تكلفة، ومفيش SMS.
+  function waRecoveryLink(code, who) {
+    var msg = 'كود استرجاع حساب' + (who ? ' ' + who : '') + ' في لمّة: ' + code +
+      '\nاحتفظ بيه في مكان آمن — لو نسيت كلمة السر هتحتاجه.';
+    return 'https://wa.me/?text=' + encodeURIComponent(msg);
+  }
+
   function showRecovery(code) {
     U.modal(
       '<h3 style="margin:0 0 6px;font-size:17px">احفظ كود الاسترجاع</h3>' +
       '<p class="small muted" style="margin:0 0 12px">لو نسيت كلمة السر، الكود ده هو الطريقة الوحيدة لاسترجاع حساب المطعم. مفيش SMS ولا رسائل.</p>' +
       '<div class="card card-pad" style="text-align:center;font-size:26px;font-weight:800;letter-spacing:6px">' + U.esc(code) + '</div>' +
-      '<p class="tiny muted" style="margin:10px 0 0">اكتبه في مكان آمن. مش هيظهر تاني.</p>' +
-      '<div class="row" style="margin-top:14px"><button class="btn btn-brand grow" data-close>حفظته</button></div>'
+      '<p class="tiny muted" style="margin:10px 0 0">اكتبه في مكان آمن، أو ابعته لنفسك على واتساب. مش هيظهر تاني.</p>' +
+      '<div class="row" style="margin-top:14px">' +
+        '<a class="btn btn-brand grow" href="' + waRecoveryLink(code, 'المطعم') + '" target="_blank" rel="noopener">ابعته على واتساب</a>' +
+        '<button class="btn btn-ghost grow" data-close>حفظته</button>' +
+      '</div>'
     );
   }
 
