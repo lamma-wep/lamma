@@ -741,8 +741,9 @@ window.Customer = (function () {
       return;
     }
 
+    var me = (!U.isGuest() && window.SB && SB.user) ? SB.user() : null;
     var order = DB.createOrder({
-      restaurantId: r.id, type: c.type, tableNo: c.type === 'dinein' ? tableNo : null,
+      restaurantId: r.id, customerId: me ? me.id : null, type: c.type, tableNo: c.type === 'dinein' ? tableNo : null,
       customerName: name, phone: phone, address: c.type === 'delivery' ? addr : '',
       notes: c.notes || '', items: c.items, deliveryFee: r.deliveryFee, tip: Number(c.tip || 0),
       payment: c.payment, proof: c.proof || null, discount: Number(c.discount || 0),

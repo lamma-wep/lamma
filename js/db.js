@@ -480,12 +480,13 @@ window.DB = (function () {
       if (!CLOUD || !window.SB || !SB.user || !SB.user()) return Promise.resolve(null);
       var prof = (state.profile || [])[0] || {};
       var uid = SB.user().id;
-      var row = {
-        name: prof.name || null,
-        phone: prof.phone || null,
-        governorate: prof.governorate || null,
-        address: prof.address || null
-      };
+      // بنبعت الحقول اللي فيها قيمة بس، عشان ما نمسحش بيانات متخزنة بقيم فاضية
+      var row = {};
+      if (prof.name) row.name = prof.name;
+      if (prof.phone) row.phone = prof.phone;
+      if (prof.governorate) row.governorate = prof.governorate;
+      if (prof.address) row.address = prof.address;
+      if (!Object.keys(row).length) return Promise.resolve(null);
       return SB.patch('customers', 'id=' + SB.eq(uid), row).catch(function (e) { fail(e, 'customer'); });
     },
 
