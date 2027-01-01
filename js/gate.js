@@ -84,7 +84,7 @@ window.Gate = (function () {
       '<div class="gate"><div class="box">' +
         '<div class="row-between" style="margin-bottom:18px">' +
           '<div class="brandrow" style="margin:0">' +
-            '<img src="assets/img/logo.png" alt="لمّة">' +
+            '<img src="' + U.asset('assets/img/logo.png') + '" alt="لمّة">' +
             '<div><h1>لمّة</h1><p class="sub">برنامج المطاعم والكافيهات — سوهاج</p></div>' +
           '</div>' +
           '<div class="row" style="gap:8px">' + I18N.btn() + U.theme.btn() + '</div>' +
@@ -233,7 +233,7 @@ window.Gate = (function () {
     document.body.setAttribute('data-surface', 'gate');
     U.mount(
       '<div class="gate"><div class="box">' +
-        '<div class="brandrow" style="margin:0 0 18px"><img src="assets/img/logo.png" alt="لمّة">' +
+        '<div class="brandrow" style="margin:0 0 18px"><img src="' + U.asset('assets/img/logo.png') + '" alt="لمّة">' +
           '<div><h1>لمّة</h1><p class="sub">المناديب</p></div></div>' +
         '<div class="card card-pad">' +
           '<h3 style="margin:0 0 6px;font-size:17px">دخول المندوب</h3>' +
@@ -263,7 +263,7 @@ window.Gate = (function () {
       '<div class="gate"><div class="box">' +
         '<div class="row-between" style="margin-bottom:18px">' +
           '<div class="brandrow" style="margin:0">' +
-            '<img src="assets/img/logo.png" alt="لمّة">' +
+            '<img src="' + U.asset('assets/img/logo.png') + '" alt="لمّة">' +
             '<div><h1>لمّة</h1><p class="sub">دخول الموظفين والإدارة</p></div>' +
           '</div>' +
           '<div class="row" style="gap:8px">' + I18N.btn() + U.theme.btn() + '</div>' +
@@ -398,7 +398,7 @@ window.Gate = (function () {
     document.body.setAttribute('data-surface', 'gate');
     U.mount(
       '<div class="gate"><div class="box">' +
-        '<div class="brandrow" style="margin:0 0 14px"><img src="assets/img/logo.png" alt="لمّة"><div><h1>لمّة</h1><p class="sub">كمّل بياناتك</p></div></div>' +
+        '<div class="brandrow" style="margin:0 0 14px"><img src="' + U.asset('assets/img/logo.png') + '" alt="لمّة"><div><h1>لمّة</h1><p class="sub">كمّل بياناتك</p></div></div>' +
         '<div class="card card-pad">' +
           '<h3 style="margin:0 0 6px;font-size:17px">فاضل خطوة واحدة</h3>' +
           '<p class="small muted" style="margin:0 0 14px">رقم موبايلك والمحافظة، وبعدها تدخل على طول. العنوان بنطلبه أول مرة تطلب دليفري.</p>' +

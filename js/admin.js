@@ -17,7 +17,7 @@
     document.body.setAttribute('data-surface', 'gate');
     U.mount(
       '<div class="gate"><div class="box">' +
-        '<div class="brandrow" style="margin:0 0 14px"><img src="assets/img/logo.png" alt="لمّة">' +
+        '<div class="brandrow" style="margin:0 0 14px"><img src="' + U.asset('assets/img/logo.png') + '" alt="لمّة">' +
           '<div><h1>لمّة</h1><p class="sub">كلمة سر جديدة</p></div></div>' +
         '<div class="card card-pad">' +
           '<h3 style="margin:0 0 6px;font-size:17px">اختار كلمة سر جديدة</h3>' +
@@ -108,7 +108,7 @@
   function renderAdmin() {
     U.mount(
       '<div class="gate"><div class="box">' +
-        '<div class="brandrow" style="margin:0 0 14px"><img src="assets/img/logo.png" alt="لمّة">' +
+        '<div class="brandrow" style="margin:0 0 14px"><img src="' + U.asset('assets/img/logo.png') + '" alt="لمّة">' +
           '<div><h1>دعم لمّة</h1><p class="sub">لينك استرجاع كلمة سر</p></div></div>' +
         '<div class="card card-pad">' +
           '<p class="small muted" style="margin:0 0 14px">اكتب رقم موبايل العميل، وطلع له لينك يفتحه ويحط كلمة سر جديدة. اللينك بيشتغل مرة واحدة ومدته ٢٤ ساعة.</p>' +

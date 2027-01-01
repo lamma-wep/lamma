@@ -14,7 +14,7 @@ window.ONBOARD = (function () {
     return '<div class="gate"><div class="box">' +
       '<div class="row-between" style="margin-bottom:18px">' +
         '<div class="brandrow" style="margin:0">' +
-          '<img src="assets/img/logo.png" alt="لمّة">' +
+          '<img src="' + U.asset('assets/img/logo.png') + '" alt="لمّة">' +
           '<div><h1>لمّة</h1><p class="sub">حساب المطعم</p></div>' +
         '</div>' +
         '<div class="row" style="gap:8px">' + I18N.btn() + U.theme.btn() + '</div>' +

@@ -381,6 +381,9 @@ window.U = (function () {
 
   /* ---------------- راوتر ---------------- */
   var routes = [];
+  // مسار ملفات الواجهة (شعار/صور) بيتظبط حسب مكان الصفحة
+  function asset(p) { return (window.LAMMA_ASSET_BASE || '') + p; }
+
   function route(path, fn) {
     var keys = [];
     var re = new RegExp('^' + path.replace(/:[a-zA-Z]+/g, function (m) {
@@ -507,7 +510,7 @@ window.U = (function () {
     icon: icon, iconFill: iconFill,
     theme: theme, toast: toast, modal: modal, closeModal: closeModal, confirm: confirmBox,
     unlockAudio: unlockAudio, beep: beep, nativeNotify: nativeNotify,
-    route: route, go: go, back: back, render: render, start: start, current: parse,
+    route: route, go: go, back: back, render: render, start: start, current: parse, asset: asset,
     empty: emptyBox, avatar: avatar,
     entry: entry, isGuest: isGuest, requireAccount: requireAccount, setReturnHash: setReturnHash, returnHash: returnHash
   };
