@@ -97,7 +97,7 @@ window.Gate = (function () {
           (gateTab === 'new'
             ? socialBlock('new') +
               '<div class="field"><label>الاسم</label><input class="input" id="gName" placeholder="اسمك"></div>' +
-              '<div class="field"><label>رقم الموبايل</label><input class="input" id="gPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
+              '<div class="field"><label>رقم الموبايل</label><input class="input" id="gPhone" inputmode="tel" placeholder="01001234567"></div>' +
               '<div class="field"><label>كلمة السر</label><input class="input" id="gPass" type="password" placeholder="٦ حروف على الأقل" autocomplete="new-password"></div>' +
               '<div class="field"><label>المحافظة</label><select class="select" id="gGov">' +
                 govList().map(function (g) {
@@ -106,7 +106,7 @@ window.Gate = (function () {
               '<button class="btn btn-brand btn-block" data-act="gateCreate">إنشاء الحساب والدخول</button>' +
               '<p class="tiny muted" style="margin:8px 0 0">الاسم ورقم الموبايل والمحافظة وكلمة سر. العنوان بنطلبه أول مرة تطلب دليفري.</p>'
             : socialBlock() +
-              '<div class="field"><label>رقم الموبايل</label><input class="input" id="gPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
+              '<div class="field"><label>رقم الموبايل</label><input class="input" id="gPhone" inputmode="tel" placeholder="01001234567"></div>' +
               '<div class="field"><label>كلمة السر</label><input class="input" id="gPass" type="password" placeholder="••••••" autocomplete="current-password"></div>' +
               '<label class="row small" style="gap:8px;margin:2px 0 12px"><input type="checkbox" id="gRemember" checked> افتكرني على الجهاز</label>' +
               '<button class="btn btn-brand btn-block" data-act="gateSignIn">دخول</button>' +
@@ -238,7 +238,7 @@ window.Gate = (function () {
         '<div class="card card-pad">' +
           '<h3 style="margin:0 0 6px;font-size:17px">دخول المندوب</h3>' +
           '<p class="small muted" style="margin:0 0 12px">اكتب رقم موبايلك اللي المطعم سجّله بيه.</p>' +
-          '<div class="field"><label>رقم الموبايل</label><input class="input" id="rdPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
+          '<div class="field"><label>رقم الموبايل</label><input class="input" id="rdPhone" inputmode="tel" placeholder="01001234567"></div>' +
           '<button class="btn btn-brand btn-block" data-act="riderGo">دخول</button>' +
           '<p class="tiny muted" style="margin:10px 0 0">لو الرقم مش مسجل، كلّم المطعم اللي بتشتغل معاه.</p>' +
         '</div>' +
@@ -299,7 +299,7 @@ window.Gate = (function () {
     U.modal(
       '<h3 style="margin:0 0 6px;font-size:17px">حساب المطعم</h3>' +
       '<p class="small muted" style="margin:0 0 12px">رقم موبايل صاحب المطعم وكلمة السر. مرة واحدة على الجهاز.</p>' +
-      '<div class="field"><label>رقم الموبايل</label><input class="input" id="osPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
+      '<div class="field"><label>رقم الموبايل</label><input class="input" id="osPhone" inputmode="tel" placeholder="01001234567"></div>' +
       '<div class="field"><label>كلمة السر</label><input class="input" id="osPass" type="password" placeholder="••••••"></div>' +
       '<div class="row" style="margin-top:12px">' +
         '<button class="btn btn-brand grow" id="osGo">دخول</button>' +
@@ -402,7 +402,7 @@ window.Gate = (function () {
         '<div class="card card-pad">' +
           '<h3 style="margin:0 0 6px;font-size:17px">فاضل خطوة واحدة</h3>' +
           '<p class="small muted" style="margin:0 0 14px">رقم موبايلك والمحافظة، وبعدها تدخل على طول. العنوان بنطلبه أول مرة تطلب دليفري.</p>' +
-          '<div class="field"><label>رقم الموبايل</label><input class="input" id="cpPhone" inputmode="tel" value="' + U.esc(prof.phone || '') + '" placeholder="01xxxxxxxxx"></div>' +
+          '<div class="field"><label>رقم الموبايل</label><input class="input" id="cpPhone" inputmode="tel" value="' + U.esc(prof.phone || '') + '" placeholder="01001234567"></div>' +
           '<div class="field"><label>المحافظة</label><select class="select" id="cpGov">' +
             govs.map(function (g) { return '<option' + (g === sel ? ' selected' : '') + '>' + g + '</option>'; }).join('') +
           '</select></div>' +
@@ -484,12 +484,12 @@ window.Gate = (function () {
       var p = DB.all('profile')[0] || { name: '', phone: '' };
       body +=
         '<div class="field"><label>الاسم</label><input class="input" id="gateName" value="' + U.esc(p.name || '') + '" placeholder="اسمك"></div>' +
-        '<div class="field"><label>الموبايل</label><input class="input" id="gatePhone" value="' + U.esc(p.phone || '') + '" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
+        '<div class="field"><label>الموبايل</label><input class="input" id="gatePhone" value="' + U.esc(p.phone || '') + '" inputmode="tel" placeholder="01001234567"></div>' +
         '<div class="field"><label>المحافظة</label><select class="select" id="gateGov">' +
           govList().map(function (g) {
             return '<option ' + ((p.governorate || 'سوهاج') === g ? 'selected' : '') + '>' + g + '</option>';
           }).join('') + '</select></div>' +
-        '<div class="field"><label>العنوان</label><input class="input" id="gateAddr" value="' + U.esc(p.address || '') + '" placeholder="الشارع، المنطقة، علامة مميزة"></div>';
+        '<div class="field"><label>العنوان</label><input class="input" id="gateAddr" value="' + U.esc(p.address || '') + '" placeholder="شارع الجمهورية، سوهاج"></div>';
     }
 
     body +=

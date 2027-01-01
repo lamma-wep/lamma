@@ -616,8 +616,8 @@ window.Customer = (function () {
         '<div class="sec-head"><h2 style="font-size:15px">بيانات الطلب</h2></div>' +
         '<div class="card card-pad">' +
           '<div class="field"><label>الاسم</label><input class="input" id="cName" value="' + esc(c.name || (Session.get('customer') || {}).name || '') + '" placeholder="اسمك"></div>' +
-          '<div class="field"><label>الموبايل</label><input class="input" id="cPhone" inputmode="tel" value="' + esc(c.phone || (Session.get('customer') || {}).phone || '') + '" placeholder="01xxxxxxxxx"></div>' +
-          (c.type === 'delivery' ? '<div class="field" style="margin-bottom:0"><label>العنوان</label><textarea class="textarea" id="cAddr" placeholder="الشارع والعلامة">' + esc(c.address) + '</textarea></div>' : '') +
+          '<div class="field"><label>الموبايل</label><input class="input" id="cPhone" inputmode="tel" value="' + esc(c.phone || (Session.get('customer') || {}).phone || '') + '" placeholder="01001234567"></div>' +
+          (c.type === 'delivery' ? '<div class="field" style="margin-bottom:0"><label>العنوان</label><textarea class="textarea" id="cAddr" placeholder="شارع الجمهورية، سوهاج">' + esc(c.address) + '</textarea></div>' : '') +
         '</div>' +
 
         '<div class="sec-head"><h2 style="font-size:15px">الدفع</h2></div>' +

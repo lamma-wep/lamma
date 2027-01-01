@@ -203,7 +203,7 @@
           }).join('') +
           '<div class="card-pad"><div class="row" style="gap:8px">' +
             '<input class="input" id="addrLabel" placeholder="البيت / الشغل" style="width:120px">' +
-            '<input class="input" id="addrText" placeholder="الشارع والعلامة" style="flex:1">' +
+            '<input class="input" id="addrText" placeholder="شارع الجمهورية، سوهاج" style="flex:1">' +
             '<button class="btn btn-sm btn-brand" data-act="addAddr">أضف</button></div></div>' +
         '</div>' +
 

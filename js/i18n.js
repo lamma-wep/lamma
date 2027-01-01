@@ -101,7 +101,7 @@ window.I18N = (function () {
       'The manager has access to everything — orders, menu, money, inventory and staff — and decides what each employee can see.',
     'بيانات المدير': 'Manager details', 'تمسح الموظف ده؟': 'Delete this staff member?',
     'كل دور بيشوف إيه': 'What each role can see', 'بتتحدث لوحدها': 'Updates itself', 'آخر تحديث': 'Last update', 'متزامن': 'Synced',
-    'فرع الحواشية': 'Hawashya branch', 'المطعم مفتوح': 'Restaurant open',
+    'فرع شارع الجمهورية': 'Gomhoria St. branch', 'المطعم مفتوح': 'Restaurant open',
     'لسه مفيش طلبات': 'No orders yet', 'مفيش طلبات هنا': 'No orders here',
     'اكتب الاسم': 'Enter a name', 'اكتب العنوان': 'Enter the address', 'اكتب رقم الترابيزة': 'Enter a table number',
     'الحساب': 'Account', 'الوضع': 'Mode', 'طلبات': 'orders', 'دقيقة': 'min', 'صنف': 'item',

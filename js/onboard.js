@@ -2,7 +2,7 @@
    لمّة — حساب المطعم وأول مطعم
    --------------------------------------------------------------------------
    المالك بيعمل حساب (بريد وكلمة سر) على سوبابيز، وبعدين ينشئ مطعمه من هنا:
-   الاسم، النوع، العنوان، رقم المطعم السري، ورقم الفرع. أول مطعم بيتعمل مع
+   الاسم، النوع، العنوان، والفرع. أول مطعم بيتعمل مع
    حساب المالك في خطوة واحدة على السيرفر (دالة create_restaurant).
    ========================================================================== */
 window.ONBOARD = (function () {
@@ -29,7 +29,7 @@ window.ONBOARD = (function () {
           '<button class="chip ' + (tab === 'up' ? 'on' : '') + '" data-act="obTab" data-tab="up">حساب جديد</button>' +
         '</div>' +
         (note ? '<div class="note" style="margin-bottom:12px">' + U.esc(note) + '</div>' : '') +
-        '<div class="field"><label>رقم الموبايل</label><input class="input" id="obEmail" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="username"></div>' +
+        '<div class="field"><label>رقم الموبايل</label><input class="input" id="obEmail" inputmode="tel" placeholder="01001234567" autocomplete="username"></div>' +
         '<div class="field"><label>كلمة السر</label><input class="input" id="obPass" type="password" placeholder="٦ حروف على الأقل" autocomplete="current-password"></div>' +
         (tab === 'up' ? '<div class="field"><label>تأكيد كلمة السر</label><input class="input" id="obPass2" type="password" placeholder="كرّرها" autocomplete="new-password"></div>' : '') +
         '<button class="btn btn-brand btn-block" data-act="' + (tab === 'in' ? 'obSignIn' : 'obSignUp') + '">' +
@@ -52,15 +52,14 @@ window.ONBOARD = (function () {
       '<div class="card card-pad">' +
         '<h3 style="margin:0 0 4px;font-size:17px">أنشئ مطعمك الأول</h3>' +
         '<p class="small muted" style="margin:0 0 14px">البيانات دي بتظهر للعملاء، وتقدر تعدّلها بعد كده من إدارة المطعم.</p>' +
-        '<div class="field"><label>اسم المطعم</label><input class="input" id="crName" placeholder="مثال: كشري التحير"></div>' +
+        '<div class="field"><label>اسم المطعم</label><input class="input" id="crName" placeholder="مثال: كشري التحرير"></div>' +
         '<div class="field"><label>نوع الأكل</label><input class="input" id="crKind" placeholder="كشري · أكل مصري"></div>' +
-        '<div class="field"><label>المنطقة / العنوان</label><input class="input" id="crArea" placeholder="الحواشية · سوهاج"></div>' +
-        '<div class="field"><label>اسم الفرع</label><input class="input" id="crBranch" placeholder="فرع الحواشية"></div>' +
-        '<div class="field"><label>رقم الموبايل</label><input class="input" id="crPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
-        '<div class="field"><label>رقم المطعم السري (الموظفين بيدخلوا بيه)</label><input class="input" id="crCode" inputmode="numeric" placeholder="مثال: 4517"></div>' +
+        '<div class="field"><label>المنطقة / العنوان</label><input class="input" id="crArea" placeholder="شارع الجمهورية · سوهاج"></div>' +
+        '<div class="field"><label>اسم الفرع</label><input class="input" id="crBranch" placeholder="فرع شارع الجمهورية"></div>' +
+        '<div class="field"><label>رقم الموبايل</label><input class="input" id="crPhone" inputmode="tel" placeholder="01001234567"></div>' +
         '<div class="field"><label>اسمك (صاحب المطعم)</label><input class="input" id="crOwner" placeholder="اسمك"></div>' +
         '<button class="btn btn-brand btn-block" data-act="crGo">إنشاء المطعم والدخول</button>' +
-        '<p class="tiny muted" style="margin:8px 0 0">بعد الإنشاء تقدر تضيف المنيو والطاولات والموظفين من إدارة المطعم.</p>' +
+        '<p class="tiny muted" style="margin:8px 0 0">بعد الإنشاء تقدر تضيف المنيو والطاولات والموظفين من إدارة المطعم. رقم دخول الموظفين بيوصلك من إدارة لمّة بعد الموافقة.</p>' +
       '</div>'
     ));
     bind();
@@ -109,13 +108,11 @@ window.ONBOARD = (function () {
           area: U.val('#crArea').trim(),
           branch: U.val('#crBranch').trim() || 'الفرع الرئيسي',
           phone: U.val('#crPhone').trim(),
-          store_code: U.val('#crCode').trim(),
           owner_name: U.val('#crOwner').trim(),
           city: 'سوهاج'
         };
         if (!p.name) return errNote('اكتب اسم المطعم');
         if (!/^\d{6,12}$/.test(p.phone)) return errNote('رقم الموبايل أرقام بس');
-        if (!/^\d{3,8}$/.test(p.store_code)) return errNote('رقم المطعم أرقام بس (٣ لـ ٨ أرقام)');
         el.disabled = true;
         DB.createRestaurant(p).then(function (r) {
           if (!r) throw new Error('المطعم ماتعملش، جرّب تاني');

@@ -10,10 +10,10 @@ window.LAMMA_SEED = (function () {
   function seed() {
     var R = [];
 
-    /* ---------- 1) كشري التحير ---------- */
+    /* ---------- 1) كشري التحرير ---------- */
     var koshary = {
-      id: 'koshary', name: 'كشري التحير', kind: 'كشري · أكل مصري', area: 'الحواشية · سوهاج',
-      city: 'سوهاج', branch: 'فرع الحواشية', rating: 4.7, reviews: 312, open: true,
+      id: 'koshary', name: 'كشري التحرير', kind: 'كشري · أكل مصري', area: 'شارع الجمهورية · سوهاج',
+      city: 'سوهاج', branch: 'فرع شارع الجمهورية', rating: 4.7, reviews: 312, open: true,
       deliveryTime: '25-35', deliveryFee: 10, minOrder: 50, cover: 'assets/img/koshary.jpg',
       phone: '01023456789', whatsapp: '201023456789', cuisine: 'كشري',
       hours: '10:00 ص - 2:00 ص', tablesCount: 12, commission: 8,
@@ -144,7 +144,7 @@ window.LAMMA_SEED = (function () {
       var sub = o.items.reduce(function (s, x) { return s + x.price * x.qty; }, 0);
       var fee = o.type === 'delivery' ? 10 : 0;
       return {
-        id: o.id, code: o.code, restaurantId: 'koshary', branch: 'فرع الحواشية',
+        id: o.id, code: o.code, restaurantId: 'koshary', branch: 'فرع شارع الجمهورية',
         type: o.type, tableNo: o.table || null, customerName: o.name || '', phone: o.phone || '',
         address: o.address || '', notes: o.notes || '', items: o.items,
         subtotal: sub, deliveryFee: fee, tip: o.tip || 0, total: sub + fee + (o.tip || 0),
@@ -157,7 +157,7 @@ window.LAMMA_SEED = (function () {
       ord({ id: 'o1056', code: 'LM-1056', type: 'delivery', name: 'أحمد سامي', phone: '01000000001', address: 'شارع الجمهورية، سوهاج', status: 'new', ago: 1, pay: 'cash', items: [it('كشري وسط', 45, 1, 'k1'), it('سلطة', 25, 1, 'k10')] }),
       ord({ id: 'o1055', code: 'LM-1055', type: 'dinein', table: '6', name: 'كريم عبد الله', status: 'new', ago: 2, pay: 'cash', items: [it('كشري كبير', 65, 2, 'k2'), it('مكرونة بالبشاميل', 95, 2, 'k4'), it('كولا', 20, 2, 'k13')] }),
       ord({ id: 'o1054', code: 'LM-1054', type: 'pickup', name: 'سارة محمد', phone: '01000000002', status: 'new', ago: 3, pay: 'instapay', items: [it('كشري وسط', 45, 1, 'k1'), it('أرز بلبن', 35, 1, 'k12')] }),
-      ord({ id: 'o1053', code: 'LM-1053', type: 'delivery', name: 'كريم عبد الله', phone: '01000000003', address: 'الحواشية، سوهاج', status: 'new', ago: 5, pay: 'vodafone', items: [it('كشري وسط', 45, 1, 'k1'), it('عصير ليمون', 25, 2, 'k14')] }),
+      ord({ id: 'o1053', code: 'LM-1053', type: 'delivery', name: 'كريم عبد الله', phone: '01000000003', address: 'شارع الجمهورية، سوهاج', status: 'new', ago: 5, pay: 'vodafone', items: [it('كشري وسط', 45, 1, 'k1'), it('عصير ليمون', 25, 2, 'k14')] }),
       ord({ id: 'o1052', code: 'LM-1052', type: 'dinein', table: '3', name: 'منة', status: 'new', ago: 7, pay: 'cash', items: [it('مشويات مشكل', 350, 1, 'k8'), it('كفتة مشوية', 140, 1, 'k7')] }),
       ord({ id: 'o1051', code: 'LM-1051', type: 'delivery', name: 'منار', phone: '01000000004', address: 'شارع النصر، سوهاج', status: 'preparing', ago: 9, pay: 'visa', notes: 'من غير بصل', items: [it('كشري وسط', 45, 1, 'k1'), it('شيش طاووق', 160, 1, 'k6'), it('كفتة مشوية', 140, 1, 'k7')] }),
       ord({ id: 'o1050', code: 'LM-1050', type: 'dinein', table: '2', name: 'محمد فتحي', status: 'preparing', ago: 11, pay: 'cash', items: [it('كشري كبير', 65, 2, 'k2'), it('سلطة', 25, 1, 'k10')] }),
@@ -165,7 +165,7 @@ window.LAMMA_SEED = (function () {
       ord({ id: 'o1048', code: 'LM-1048', type: 'delivery', name: 'أحمد سامي', phone: '01000000006', address: 'شارع الجمهورية، سوهاج', status: 'ready', ago: 16, pay: 'cash', items: [it('كشري وسط', 45, 1, 'k1'), it('مكرونة بالبشاميل', 95, 1, 'k4')] }),
       ord({ id: 'o1047', code: 'LM-1047', type: 'dinein', table: '3', name: 'تاني', status: 'ready', ago: 18, pay: 'cash', items: [it('كشري وسط', 45, 1, 'k1'), it('كفتة مشوية', 140, 1, 'k7'), it('كولا', 20, 2, 'k13')] }),
       ord({ id: 'o1046', code: 'LM-1046', type: 'pickup', name: 'سارة', phone: '01000000007', status: 'ready', ago: 20, pay: 'cash', items: [it('كشري كبير', 65, 2, 'k2')] }),
-      ord({ id: 'o1045', code: 'LM-1045', type: 'delivery', name: 'منة الله', phone: '01000000008', address: 'الحواشية، سوهاج', status: 'done', ago: 24, pay: 'cash', paid: true, items: [it('كشري وسط', 45, 1, 'k1'), it('سلطة', 25, 1, 'k10')] }),
+      ord({ id: 'o1045', code: 'LM-1045', type: 'delivery', name: 'منة الله', phone: '01000000008', address: 'شارع الجمهورية، سوهاج', status: 'done', ago: 24, pay: 'cash', paid: true, items: [it('كشري وسط', 45, 1, 'k1'), it('سلطة', 25, 1, 'k10')] }),
       ord({ id: 'o1044', code: 'LM-1044', type: 'delivery', name: 'محمد', phone: '01000000009', address: 'سوهاج', status: 'done', ago: 27, pay: 'cash', paid: true, items: [it('كشري كبير', 65, 3, 'k2'), it('عصير ليمون', 25, 2, 'k14')] }),
       ord({ id: 'o1043', code: 'LM-1043', type: 'pickup', name: 'أحمد', phone: '01000000010', status: 'done', ago: 31, pay: 'cash', paid: true, items: [it('كشري وسط', 45, 1, 'k1'), it('مكرونة بالبشاميل', 95, 1, 'k4')] }),
       ord({ id: 'o1042', code: 'LM-1042', type: 'dinein', table: '5', name: 'سارة', status: 'done', ago: 34, pay: 'cash', paid: true, items: [it('كشري كبير', 65, 3, 'k2'), it('سلطة', 25, 2, 'k10')] }),
@@ -174,11 +174,11 @@ window.LAMMA_SEED = (function () {
 
     /* ---------- الموظفين ---------- */
     var staff = [
-      { id: 's1', name: 'محمود عبد الرحمن', role: 'كاشير', code: '1001', phone: '01000000101', password: '1001', active: true, branch: 'فرع الحواشية' },
-      { id: 's2', name: 'سارة محمد', role: 'مدير صالة', code: '1002', password: '1002', phone: '01000000102', active: true, branch: 'فرع الحواشية' },
-      { id: 's3', name: 'كريم عبد الله', role: 'شيف', code: '1003', password: '1003', phone: '01000000103', active: true, branch: 'فرع الحواشية' },
-      { id: 's4', name: 'أحمد سامي', role: 'وايتر', code: '1004', password: '1004', phone: '01000000104', active: true, branch: 'فرع الحواشية' },
-      { id: 's5', name: 'منة الله حسن', role: 'مدير فرع', code: '1005', password: '1005', phone: '01000000105', active: false, branch: 'فرع الحواشية' }
+      { id: 's1', name: 'محمود عبد الرحمن', role: 'كاشير', code: '1001', phone: '01000000101', password: '1001', active: true, branch: 'فرع شارع الجمهورية' },
+      { id: 's2', name: 'سارة محمد', role: 'مدير صالة', code: '1002', password: '1002', phone: '01000000102', active: true, branch: 'فرع شارع الجمهورية' },
+      { id: 's3', name: 'كريم عبد الله', role: 'شيف', code: '1003', password: '1003', phone: '01000000103', active: true, branch: 'فرع شارع الجمهورية' },
+      { id: 's4', name: 'أحمد سامي', role: 'وايتر', code: '1004', password: '1004', phone: '01000000104', active: true, branch: 'فرع شارع الجمهورية' },
+      { id: 's5', name: 'منة الله حسن', role: 'مدير فرع', code: '1005', password: '1005', phone: '01000000105', active: false, branch: 'فرع شارع الجمهورية' }
     ];
 
     /* ---------- المخزون ---------- */
@@ -203,7 +203,7 @@ window.LAMMA_SEED = (function () {
 
     /* ---------- المناديب ---------- */
     var riders = [
-      { id: 'd1', name: 'محمود سيد', phone: '01000000201', status: 'active', perOrder: 5, zone: 'الحواشية', joined: '2026-12-10', deliveries: 34 },
+      { id: 'd1', name: 'محمود سيد', phone: '01000000201', status: 'active', perOrder: 5, zone: 'شارع الجمهورية', joined: '2026-12-10', deliveries: 34 },
       { id: 'd2', name: 'عمرو حسن', phone: '01000000202', status: 'active', perOrder: 5, zone: 'الجمهورية', joined: '2026-12-18', deliveries: 12 },
       { id: 'd3', name: 'طارق فتحي', phone: '01000000203', status: 'suspended', perOrder: 5, zone: 'المراغة', joined: '2026-12-02', deliveries: 21 }
     ];
@@ -225,7 +225,7 @@ window.LAMMA_SEED = (function () {
       points: 120, stamps: 3, referrals: 2,
       addresses: [
         { id: 'ad1', label: 'البيت', text: 'شارع الجمهورية، سوهاج' },
-        { id: 'ad2', label: 'الشغل', text: 'شارع النصر، الحواشية، سوهاج' }
+        { id: 'ad2', label: 'الشغل', text: 'شارع النصر، شارع الجمهورية، سوهاج' }
       ]
     };
 
