@@ -10,6 +10,13 @@
 
   // لينك الموقع اللي الموبايل هيفتحه. مفيش عنوان افتراضي متخيل.
   function qrBase() { return String((DB.settings() || {}).qrBase || '').trim(); }
+  // لينك الموقع الحالي نفسه (بيتحسب من مكان ما البرنامج مفتوح دلوقتي)
+  function siteBaseNow() {
+    try {
+      var dir = location.pathname.replace(/[^\/]*$/, '');
+      return location.origin + dir + 't/';
+    } catch (e) { return ''; }
+  }
   function qrBaseOk() { return /^https?:\/\/[^\s\/]+/i.test(qrBase()); }
   var NUMRE = /^\d+(\.\d+)?$/;
   function toNum(v) { return Number(String(v).replace(',', '.')); }
@@ -35,6 +42,7 @@
           '<div class="grow"><label class="small bold">لينك الموقع (اللي الموبايل هيفتحه)</label>' +
             '<input class="input" id="qrBase" value="' + esc(base) + '" placeholder="https://lamma.example.com/t/"></div>' +
           '<button class="btn" data-act="saveQRBase" style="align-self:flex-end">حفظ اللينك</button>' +
+          '<button class="btn btn-ghost" data-act="autoQRBase" style="align-self:flex-end">لينك الموقع الحالي</button>' +
         '</div>' +
         (qrBaseOk() ? '' : '<div class="card card-pad" style="margin-top:10px;background:var(--warn-soft);border-color:transparent"><b style="font-size:13px">لسه مفيش لينك</b><p class="small" style="margin:4px 0 0">حط لينك الموقع الحقيقي اللي بيفتح من موبايل العميل، وبعدها نقدر نطبع QR لكل ترابيزة. اللينك اللي على الترابيزة لازم يشتغل من أي موبايل، مش من شبكة المطعم بس.</p></div>') +
         '<p class="tiny muted" style="margin:8px 0 0">الـQR بيحمل اللينك ده + رقم الترابيزة، ففتحه بيفتح المنيو والطلب على ترابيزة رقمها متثبت.</p>' +
@@ -93,6 +101,7 @@
       '<p class="tiny muted" style="margin-top:14px">الترابيزة بتتحول لمشغولة لوحدها لما طلب عليها، وبترجع فاضية لما الطلب يتم.</p>';
 
     Staff.shell('r/tables', content);
+    U.on(U.$('#qrBase'), 'change', function (e) { DB.patchSettings({ qrBase: e.target.value }); });
     U.on(U.$('#qrBase'), 'change', function (e) { DB.patchSettings({ qrBase: e.target.value }); });
     bindPlan();
   }
@@ -929,6 +938,19 @@
         DB.where('tables', function (t) { return t.restaurantId === rest().id; }).forEach(function (t) { DB.patch('tables', t.id, { x: null, y: null }); });
         U.render();
       }, true);
+    }
+    if (a === 'saveQRBase') {
+      var vq = (U.$('#qrBase') ? String(U.val('#qrBase') || '') : '').trim();
+      DB.patchSettings({ qrBase: vq });
+      U.toast(qrBaseOk() ? 'اتحفظ لينك الموقع' : 'اللينك لازم يبدأ بـ https://', qrBaseOk() ? 'ok' : 'bad');
+      U.render();
+    }
+    if (a === 'autoQRBase') {
+      var sbq = siteBaseNow();
+      if (!sbq) { U.toast('مش عارف أقرا لينك الموقع', 'bad'); return; }
+      DB.patchSettings({ qrBase: sbq });
+      U.toast('اتحفظ لينك الموقع الحالي', 'ok');
+      U.render();
     }
     if (a === 'printQR') {
       if (!qrBaseOk()) { U.toast('حدد لينك الموقع في الإعدادات الأول', 'bad'); return; }
