@@ -89,6 +89,28 @@ window.Staff = (function () {
   /* ---------------- لوحة الطلبات الحية ---------------- */
   function board(p) {
     var filter = (p.query && p.query.f) || 'all';
+    var r0 = rest();
+    // المطعم لسه قيد المراجعة أو اترفض: مفيش لوحة طلبات، بس رسالة واضحة
+    if (r0 && r0.approval === 'pending') {
+      document.body.setAttribute('data-surface', 'restaurant');
+      U.mount('<div class="phone"><div class="c-body" style="padding:28px 18px">' +
+        '<div class="card card-pad center"><b style="font-size:17px">طلب مطعمك وصل لمّة</b>' +
+        '<p class="small muted" style="margin:8px 0 0">هنراجعه، وأول ما يتوافق عليه هتقدر تستقبل طلبات من العملاء. مفيش حاجة تانية مطلوبة منك دلوقتي.</p></div>' +
+        '<div class="card card-pad center" style="margin-top:12px">' +
+        '<a class="btn btn-ghost btn-block" href="https://wa.me/201012521282" target="_blank" rel="noopener">كلّم دعم لمّة على واتساب</a></div>' +
+        '</div></div>');
+      return;
+    }
+    if (r0 && r0.approval === 'rejected') {
+      document.body.setAttribute('data-surface', 'restaurant');
+      U.mount('<div class="phone"><div class="c-body" style="padding:28px 18px">' +
+        '<div class="card card-pad center"><b style="font-size:17px">طلب مطعمك ما اتقبلش</b>' +
+        '<p class="small muted" style="margin:8px 0 0">معلش، الطلب مش مقبول في الوقت الحالي. لو عندك استفسار كلّم دعم لمّة.</p></div>' +
+        '<div class="card card-pad center" style="margin-top:12px">' +
+        '<a class="btn btn-brand btn-block" href="https://wa.me/201012521282" target="_blank" rel="noopener">كلّم دعم لمّة على واتساب</a></div>' +
+        '</div></div>');
+      return;
+    }
     var r = rest(), s = DB.settings(), st = DB.stats(r.id);
     var cols = [
       { k: 'new', t: 'جديد', cls: '' },

@@ -57,6 +57,7 @@ window.MAP = (function () {
     return {
       id: s(r.id),
       name: s(r.name),
+      approval: s(r.approval) || 'approved',
       kind: s(r.kind),
       area: s(r.area),
       city: s(r.city),

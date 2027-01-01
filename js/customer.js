@@ -158,7 +158,8 @@ window.Customer = (function () {
   function home(p) {
     var q = (p.query && p.query.q) || '';
     var cat = (p.query && p.query.cat) || 'الكل';
-    var all = DB.all('restaurants');
+    // المطاعم اللي لسه قيد المراجعة أو مرفوضة مش بتظهر للعميل
+    var all = DB.all('restaurants').filter(function (r) { return !r.approval || r.approval === 'approved'; });
     var cuisines = ['الكل'].concat(all.map(function (r) { return r.cuisine; }).filter(function (v, i, a) { return a.indexOf(v) === i; }));
 
     var f = (p.query && p.query.f) || '';
