@@ -228,6 +228,46 @@ window.SB = (function () {
       });
     },
 
+
+    /* ---------------- الدخول بجوجل / فيسبوك ----------------
+       بنسأل المشروع الأول مين مفعّل. لو مفيش، الزرار مش بيظهر خالص. */
+    providers: function () {
+      if (api._providers) return Promise.resolve(api._providers);
+      return raw('/auth/v1/settings', { method: 'GET', asAnon: true }).then(function (d) {
+        var ext = (d && d.external) || {};
+        api._providers = { google: !!ext.google, facebook: !!ext.facebook };
+        return api._providers;
+      }).catch(function () { return { google: false, facebook: false }; });
+    },
+
+    oauthStart: function (provider) {
+      var back = location.origin + location.pathname + location.search;
+      location.href = BASE + '/auth/v1/authorize?provider=' + encodeURIComponent(provider) +
+        '&redirect_to=' + encodeURIComponent(back);
+    },
+
+    // بعد رجوع جوجل/فيسبوك: التوكن بيوصل في عنوان الصفحة
+    oauthFinish: function () {
+      var h = location.hash || '';
+      var q = location.search || '';
+      var raw2 = (h.indexOf('access_token') >= 0 ? h : (q.indexOf('access_token') >= 0 ? q : '')).replace(/^[#?]/, '');
+      if (!raw2) return null;
+      var out = {};
+      raw2.split('&').forEach(function (kv) {
+        var p2 = kv.split('=');
+        out[decodeURIComponent(p2[0])] = decodeURIComponent(p2[1] || '');
+      });
+      if (!out.access_token) return null;
+      saveSession({
+        access_token: out.access_token,
+        refresh_token: out.refresh_token || null,
+        expires_at: Date.now() + (Number(out.expires_in || 3600) * 1000),
+        user: null
+      });
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+      return session;
+    },
+
     signOut: function () {
       var t = token();
       saveSession(null);

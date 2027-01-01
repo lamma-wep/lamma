@@ -77,6 +77,8 @@ window.Gate = (function () {
               '<div class="field"><label>كلمة السر</label><input class="input" id="gPass" type="password" placeholder="••••••" autocomplete="current-password"></div>' +
               '<label class="row small" style="gap:8px;margin:2px 0 12px"><input type="checkbox" id="gRemember" checked> افتكرني على الجهاز</label>' +
               '<button class="btn btn-brand btn-block" data-act="gateSignIn">دخول</button>' +
+              '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="gateForgot">نسيت كلمة المرور؟</button>' +
+              socialButtons() +
 
               '') +
         '</div>' +
@@ -141,6 +143,8 @@ window.Gate = (function () {
         U.go('c/home');
         return;
       }
+      if (act === 'gateForgot') { forgotSheet(); return; }
+      if (act === 'oauth') { SB.oauthStart(el.getAttribute('data-p')); return; }
       if (act === 'gateSignIn') {
         var rem = U.$('#gRemember') ? U.$('#gRemember').checked : true;
         if (window.SB && SB.setRemember) SB.setRemember(rem);
@@ -212,12 +216,14 @@ window.Gate = (function () {
           '<div class="field"><label>كلمة السر</label><input class="input" id="stPass" type="password" placeholder="••••••"></div>' +
           '<label class="row small" style="gap:8px;margin:2px 0 12px"><input type="checkbox" id="stRemember" checked> افتكرني على الجهاز</label>' +
           '<button class="btn btn-brand btn-block" data-act="staffGo">دخول</button>' +
+          '<p class="tiny muted" style="margin:10px 0 0">نسيت كلمة السر؟ كلّم إدارة المطعم، هما بيصفّروها لك من ملف الموظفين.</p>' +
           '<p class="tiny muted" style="margin:10px 0 0">' +
             (signed ? 'أول مرة: كلمة السر هي كود الموظف. المالك يغيّرها من ملف الموظف.'
                     : 'الجهاز ده لسه ما دخلش حساب المطعم — هنطلبه مرة واحدة وبعدها كود الموظف شغال.') +
           '</p>' +
         '</div>' +
         '<button class="btn btn-ghost btn-block" data-act="staffOwner">دخول حساب المطعم (مالك)</button>' +
+        socialButtons() +
         '<div class="tiny muted" style="text-align:center;margin-top:12px">نسخة الموظفين · <a href="' + (window.LAMMA_CUSTOMER_URL || '../') + '" style="color:var(--brand)">تطبيق العملاء</a></div>' +
       '</div></div>'
     );
@@ -275,6 +281,38 @@ window.Gate = (function () {
     DB.setActive(rid);
     Session.set('restaurant', { role: 'restaurant', staffId: st.id, name: st.name, title: st.role, restaurantId: rid, at: Date.now() });
     U.go('r/board');
+  }
+
+
+  /* ---------------- نسيت كلمة المرور ----------------
+     مفيش أي تصفير من داخل البرنامج. العميل بيكلم دعم لمّة على واتساب،
+     ودعم لمّة هو اللي بيصفّر الباسورد بعد ما يتأكد منه. */
+  var SUPPORT_WA = '201012521282';
+  function forgotSheet() {
+    var prof = (DB.all('profile') || [])[0] || {};
+    var phone = prof.phone || '';
+    var msg = 'مرحبا، نسيت كلمة سر حسابي في لمّة' + (phone ? '، رقمي: ' + phone : '');
+    var link = 'https://wa.me/' + SUPPORT_WA + '?text=' + encodeURIComponent(msg);
+    U.modal(
+      '<h3 style="margin:0 0 6px;font-size:17px">نسيت كلمة المرور؟</h3>' +
+      '<p class="small muted" style="margin:0 0 14px">كلّم دعم لمّة على واتساب وهما هيساعدوك ترجّع حسابك. مفيش تصفير من هنا لحماية حسابك.</p>' +
+      '<a class="btn btn-brand btn-block" href="' + link + '" target="_blank" rel="noopener">كلّم الدعم على واتساب</a>' +
+      '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-close>إلغاء</button>'
+    );
+  }
+
+
+  // أزرار الدخول الاجتماعي: بتظهر بس لو المزوّد مفعّل في المشروع
+  var _prov = null;
+  function socialButtons() {
+    if (!_prov) {
+      if (window.SB && SB.providers) SB.providers().then(function (p) { _prov = p; U.render(); });
+      return '';
+    }
+    var out = '';
+    if (_prov.google) out += '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="oauth" data-p="google">الدخول بجوجل</button>';
+    if (_prov.facebook) out += '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="oauth" data-p="facebook">الدخول بفيسبوك</button>';
+    return out;
   }
 
   function login(role) {

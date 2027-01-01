@@ -55,6 +55,7 @@
 
   function boot() {
     // جلسة محفوظة لكن منتهية؟ بنرجّع للدخول بهدوء من غير رسالة خطأ
+    if (window.SB && SB.oauthFinish) SB.oauthFinish();
     var hasSession = !!(window.SB && SB.session && SB.session());
     var ready = (hasSession && SB.refresh) ? SB.refresh().catch(function () { return null; }) : Promise.resolve(null);
     ready.then(function () {
