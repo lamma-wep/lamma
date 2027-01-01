@@ -584,6 +584,7 @@
           restaurantId: rid, name: nm, phone: ph, date: date, time: time, duration: dur,
           people: people, tableNo: free.no, deposit: 100, status: 'pending', createdAt: Date.now()
         });
+        if (window.NOTIFY) NOTIFY.ask();   // نسأل على الإشعارات بعد الحجز مش أول ما يفتح
         if (free) DB.patch('tables', free.id, { status: 'reserved', since: Date.now() });
         bkDraft = { name: null, phone: null };
         U.toast('الحجز اتبعت للمطعم', 'ok');

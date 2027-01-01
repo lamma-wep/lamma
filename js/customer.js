@@ -412,51 +412,132 @@ window.Customer = (function () {
     }
   }
 
-  /* ---------------- مسح كود الطاولة ---------------- */
+  /* ---------------- مسح كود الطاولة بالكاميرا ---------------- */
+  var scanStream = null, scanTimer = null, scanBusy = false;
+
+  function stopScan() {
+    if (scanTimer) { clearTimeout(scanTimer); scanTimer = null; }
+    if (scanStream) {
+      scanStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      scanStream = null;
+    }
+    scanBusy = false;
+  }
+
+  function scanMsg(txt, bad) {
+    var el = U.$('#scanState');
+    if (el) { el.textContent = txt; el.style.color = bad ? 'var(--danger)' : 'var(--muted)'; }
+  }
+
+  // الكود اللي المطعم بيطبعه = لينك فيه المطعم ورقم الطاولة
+  function applyCode(raw) {
+    var m = String(raw || '').trim().match(/([a-zA-Z0-9_-]+)\/(\d+)\/?$/);
+    if (!m) { scanMsg('الكود ده مش كود ترابيزة من لمّة', true); return false; }
+    var rid = m[1], no = Number(m[2]);
+    var rest = DB.restaurant(rid);
+    if (!rest) { scanMsg('المطعم ده مش موجود على لمّة', true); return false; }
+    if (rest.open === false) { scanMsg(rest.name + ' مقفول دلوقتي', true); return false; }
+    var pz = DB.pauseState();
+    if (pz.paused) { scanMsg('الطلبات متوقفة مؤقتًا لحد ' + U.time12(pz.to), true); return false; }
+    var tb = DB.where('tables', function (t) { return t.restaurantId === rest.id && String(t.no) === String(no); })[0];
+    if (!tb) { scanMsg('الطاولة دي مش موجودة في المطعم ده', true); return false; }
+    if (tb.status !== 'free') { scanMsg('الطاولة دي مشغولة دلوقتي، كلّم المطعم', true); return false; }
+    var c0 = Cart.get();
+    c0.type = 'dinein'; c0.tableNo = tb.no; Cart.save();
+    stopScan();
+    U.closeModal();
+    U.toast(esc(rest.name) + ' · الطاولة ' + U.n(tb.no) + ' اتحددت', 'ok');
+    U.go('c/r/' + rest.id);
+    return true;
+  }
+
   function scanSheet() {
-    var codes = [];
-    DB.all('restaurants').forEach(function (r) {
-      var t = DB.where('tables', function (x) { return x.restaurantId === r.id && x.status === 'free'; })[0];
-      if (t) codes.push({ rid: r.id, name: r.name, no: t.no });
-    });
-    var sample = codes[0] || null;
     U.modal('<h3 style="margin:0 0 4px;font-size:17px">امسح كود الطاولة</h3>' +
-      '<p class="small muted" style="margin:0 0 12px">وجّه الكاميرا ناحية الكود اللي على الطاولة. الكود فيه المطعم ورقم الطاولة، فمفيش حاجة تختارها.</p>' +
-      '<div style="border:2px dashed var(--line-2);border-radius:18px;padding:22px;display:grid;place-items:center;background:var(--surface-2)">' +
-        '<div style="width:150px;height:150px;border-radius:14px;background:var(--surface);display:grid;place-items:center;color:var(--ink)">' + U.icon('qr', 96, 1.4) + '</div>' +
-        '<div class="tiny muted" style="margin-top:10px">محاكاة: الكاميرا الحقيقية مش شغالة في النسخة دي</div>' +
+      '<p class="small muted" style="margin:0 0 12px">وجّه الكاميرا ناحية الكود اللي على الترابيزة.</p>' +
+      '<div style="position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/3">' +
+        '<video id="scanVideo" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video>' +
+        '<div style="position:absolute;inset:0;display:grid;place-items:center;pointer-events:none">' +
+          '<div style="width:62%;aspect-ratio:1;border:3px solid rgba(255,255,255,.85);border-radius:16px"></div>' +
+        '</div>' +
       '</div>' +
-      '<div class="field" style="margin-top:12px"><label>الكود اللي على الطاولة</label>' +
-        '<input class="input" id="scanCode" placeholder="https://…/t/koshary/5" value="' + (sample ? esc('https://lamma.example.com/t/' + sample.rid + '/' + sample.no) : '') + '"></div>' +
-      '<div class="chips">' + codes.map(function (c) {
-        return '<button class="chip" data-act="scanSample" data-code="https://lamma.example.com/t/' + c.rid + '/' + c.no + '">' + esc(c.name) + ' · طاولة ' + U.n(c.no) + '</button>';
-      }).join('') + '</div>' +
-      '<div class="row" style="gap:8px;margin-top:14px">' +
-        '<button class="btn btn-brand grow" data-act="scanDo">امسح الكود</button>' +
-      '</div>' +
-      '<p class="tiny muted" style="margin:10px 0 0">بعد المسح بيفتح منيو المطعم على طاولتك، وتقدر تطلب وتأكد، ورقم الطاولة بيظهر على الطلب. الأكواد الحقيقية بيطبعها المطعم من إدارة المطعم.</p>', {
+      '<div class="tiny" id="scanState" style="margin:8px 0 0;color:var(--muted)">بنجهّز الكاميرا…</div>' +
+      '<div class="field" style="margin-top:12px"><label>أو اكتب الكود</label>' +
+        '<input class="input" id="scanCode" placeholder="https://…/t/…/5"></div>' +
+      '<div class="row" style="gap:8px;margin-top:12px">' +
+        '<button class="btn btn-brand grow" data-act="scanDo">تأكيد الكود</button>' +
+        '<button class="btn btn-ghost" data-close data-act="scanClose">إلغاء</button>' +
+      '</div>', {
       wide: true,
       after: function () {
+        startCamera();
         U.delegate(U.$('#modal'), 'click', function (el) {
           var act = el.getAttribute('data-act');
-          if (act === 'scanSample') { U.$('#scanCode').value = el.getAttribute('data-code'); return; }
-          if (act !== 'scanDo') return;
-          var raw = String(U.val('#scanCode') || '').trim();
-          var m = raw.match(/([a-zA-Z0-9_-]+)\/(\d+)\/?$/);
-          var rid2 = m ? m[1] : null, no = m ? Number(m[2]) : null;
-          var rest2 = rid2 ? DB.restaurant(rid2) : null;
-          if (!rest2) { U.toast('الكود مش مقروء، جرّب كود تاني', 'bad'); return; }
-          var tb = DB.where('tables', function (t) { return t.restaurantId === rest2.id && String(t.no) === String(no); })[0];
-          if (!tb) { U.toast('الطاولة دي مش موجودة في المطعم ده', 'bad'); return; }
-          if (tb.status !== 'free') { U.toast('الطاولة دي مشغولة دلوقتي، كلّم المطعم', 'bad'); return; }
-          var c0 = Cart.get();
-          c0.type = 'dinein'; c0.tableNo = tb.no; Cart.save();
-          U.closeModal();
-          U.toast(esc(rest2.name) + ' · الطاولة ' + U.n(tb.no) + ' اتحددت من الكود', 'ok');
-          U.go('c/r/' + rest2.id);
+          if (act === 'scanClose') { stopScan(); return; }
+          if (act === 'scanDo') { applyCode(U.val('#scanCode')); }
         });
       }
     });
+  }
+
+  function startCamera() {
+    var video = U.$('#scanVideo');
+    if (!video) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      scanMsg('الجهاز ده مفيش فيه كاميرا متاحة — اكتب الكود تحت', true);
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+      .then(function (stream) {
+        scanStream = stream;
+        video.srcObject = stream;
+        var play = video.play();
+        if (play && play.catch) play.catch(function () {});
+        scanMsg('وجّه الكاميرا ناحية الكود');
+        scanLoop(video);
+      })
+      .catch(function (err) {
+        var n = (err && err.name) || '';
+        if (n === 'NotAllowedError' || n === 'SecurityError') scanMsg('السماح بالكاميرا مرفوض — تقدر تسمح من إعدادات المتصفح، أو تكتب الكود تحت', true);
+        else if (n === 'NotFoundError' || n === 'OverconstrainedError') scanMsg('مفيش كاميرا على الجهاز ده — اكتب الكود تحت', true);
+        else if (n === 'NotReadableError') scanMsg('الكاميرا مشغولة ببرنامج تاني — اقفلها وارجع، أو اكتب الكود تحت', true);
+        else scanMsg('مش قادر أشغّل الكاميرا — اكتب الكود تحت', true);
+      });
+  }
+
+  function scanLoop(video) {
+    var canvas = document.createElement('canvas');
+    var ctx = canvas.getContext('2d', { willReadFrequently: true });
+    var detector = (window.BarcodeDetector && !window.__noBarcodeDetector) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+
+    function step() {
+      if (!scanStream) return;
+      if (video.readyState === 4 && !scanBusy) {
+        scanBusy = true;
+        var done = function (txt) {
+          scanBusy = false;
+          if (txt) { if (applyCode(txt)) return; }
+          scanTimer = setTimeout(step, 300);
+        };
+        if (detector) {
+          detector.detect(video).then(function (codes) {
+            done(codes && codes.length ? codes[0].rawValue : null);
+          }).catch(function () { window.__noBarcodeDetector = true; detector = null; done(null); });
+        } else if (window.jsQR) {
+          canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          var res = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+          done(res && res.data ? res.data : null);
+        } else {
+          scanBusy = false;
+          scanMsg('الجهاز ده مش بيدعم المسح — اكتب الكود تحت', true);
+          return;
+        }
+        return;
+      }
+      scanTimer = setTimeout(step, 300);
+    }
+    step();
   }
 
   /* ---------------- السلة والطلب ---------------- */
@@ -669,6 +750,7 @@ window.Customer = (function () {
       scheduledAt: (c.schedule && c.schedule !== 'now') ? Date.now() + Number(c.schedule) * 60000 : null
     });
 
+    if (window.NOTIFY) { NOTIFY.rememberOrder(order.id); NOTIFY.ask(); }
     if (c.type === 'dinein' && tableNo) {
       var t = DB.where('tables', function (x) { return x.restaurantId === r.id && String(x.no) === String(tableNo); })[0];
       if (t) DB.patch('tables', t.id, { status: 'busy', orderCode: order.code, since: Date.now() });
