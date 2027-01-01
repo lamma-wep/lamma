@@ -343,6 +343,7 @@
     var unpaid = list.filter(function (o) { return !o.paid; });
 
     var content =
+      '<div id="stmtBox" style="margin-bottom:12px"></div>' +
       '<div class="pagehead"><div><h1>الفواتير</h1><p>' + U.n(list.length) + ' فاتورة · ' + U.n(unpaid.length) + ' لسه متدفعتش</p></div>' +
         '<div class="row" style="gap:8px">' +
           '<button class="btn btn-ghost" data-act="exportInv">تصدير CSV</button>' +
@@ -369,6 +370,22 @@
         '</tbody></table></div>';
 
     Staff.shell('r/invoices', content);
+    // كشف حساب المنصة: المبيعات، العمولة، ونقاط العملاء اللي المنصة بتحمّلها
+    var sb = U.$('#stmtBox');
+    if (sb && window.SB && SB.rpc) {
+      SB.rpc('restaurant_statement', { p_restaurant: r.id }).then(function (st) {
+        if (!st) return;
+        sb.innerHTML = '<div class="card card-pad"><div class="row-between"><b style="font-size:14px">كشف حساب المنصة</b>' +
+          '<span class="pill brand">' + U.n(st.rate) + '% عمولة</span></div>' +
+          '<div class="divider"></div>' +
+          '<div class="row-between small" style="padding:4px 0"><span>إجمالي المبيعات (' + U.n(st.orders) + ' طلب)</span><b>' + U.money(st.sales) + '</b></div>' +
+          '<div class="row-between small" style="padding:4px 0"><span>عمولة المنصة</span><b>' + U.money(st.commission) + '</b></div>' +
+          '<div class="row-between small" style="padding:4px 0"><span>نقاط لمّة اللي المنصة بتحمّلها</span><b class="up">− ' + U.money(st.points_absorbed) + '</b></div>' +
+          '<div class="divider"></div>' +
+          '<div class="row-between"><b style="font-size:15px">المستحق للمنصة</b><b style="font-size:17px;color:var(--brand-ink)">' + U.money(st.due) + '</b></div>' +
+          '<p class="tiny muted" style="margin:8px 0 0">خصم نقاط العملاء بيتحمّله حساب المنصة، مش المطعم.</p></div>';
+      }).catch(function () {});
+    }
   }
 
   /* ---------------- المخزون ---------------- */

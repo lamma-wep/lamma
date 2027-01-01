@@ -164,6 +164,15 @@
   /* ---------------- حسابي ---------------- */
   function account() {
     var prof = DB.all('profile')[0] || { name: '', phone: '', points: 0, addresses: [] };
+    setTimeout(function () {
+      var el = U.$('#ptsWorth');
+      if (!el || !(window.SB && SB.rpc)) return;
+      SB.rpc('points_config', {}).then(function (c) {
+        var pts = Number(prof.points || 0);
+        var worth = (pts * Number(c.value || 0.1)).toFixed(2);
+        el.textContent = 'تساوي ' + worth + ' ج.م · أقل استبدال ' + c.min_redeem + ' نقطة' + (c.enabled ? '' : ' · الاستبدال مقفول دلوقتي');
+      }).catch(function () { el.textContent = 'نقطة بتتجمع مع كل طلب'; });
+    }, 60);
     var s = Session.get('customer') || {};
     var myOrders = DB.all('orders').length;
 
@@ -192,7 +201,7 @@
           '<button class="btn btn-brand btn-block" data-act="openAuth">تسجيل الدخول أو حساب جديد</button></div>' : '') +
         '<div class="card card-pad" style="margin-top:12px;background:var(--brand-soft);border-color:transparent">' +
           '<div class="row-between"><div><b style="font-size:14px">نقاط لمّة</b>' +
-            '<div class="tiny" style="color:var(--brand-ink)">كل 10 جنيه = نقطة · كل 10 نقاط = 1 جنيه خصم</div></div>' +
+            '<div class="tiny" id="ptsWorth" style="color:var(--brand-ink)">بتتحسب قيمتها…</div></div>' +
             '<b style="font-size:22px;color:var(--brand-ink)">' + U.n(prof.points || 0) + '</b></div>' +
           '<button class="btn btn-sm" style="margin-top:10px;background:var(--surface)" data-act="invite">' + U.icon('users', 15) + ' اعزم صاحبك (+10 نقطة لك وله)</button>' +
           '<div class="tiny muted" style="margin-top:6px">' + U.n(prof.referrals || 0) + ' صاحب طلبوا من لينكك</div>' +
