@@ -240,6 +240,10 @@ window.Customer = (function () {
   function restaurant(p) {
     var tbl = p && p.query && p.query.table;
     if (tbl) { var cq = Cart.get(); cq.type = 'dinein'; cq.tableNo = tbl; Cart.save(); }
+    // نجيب حالة المطعم المسموح بيها للعميل/الضيف (فاتح، بيسقبل، رسمة الصالة)
+    if (p && p.id && DB.loadRestaurantState) {
+      DB.loadRestaurantState(p.id).then(function (st) { if (st) U.render(); });
+    }
     var r = DB.restaurant(p.id);
     if (r && LAN.active && LAN.state.menu && LAN.state.menu.items && LAN.state.menu.items.length) {
       r = Object.assign({}, r, {

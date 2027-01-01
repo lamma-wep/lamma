@@ -508,6 +508,29 @@ window.DB = (function () {
       return SB.patch('customers', 'id=' + SB.eq(uid), row).catch(function (e) { fail(e, 'customer'); });
     },
 
+    // حالة المطعم للعميل والضيف: فاتح؟ بيسقبل؟ مشغول؟ + رسمة الصالة.
+    // إعدادات المطعم نفسها مش مفتوحة للضيف، فبنجيب الجزء المسموح بس.
+    loadRestaurantState: function (rid) {
+      if (!CLOUD || !rid || !window.SB || !SB.rpc) return Promise.resolve(null);
+      return SB.rpc('restaurant_state', { p_id: rid }).then(function (st) {
+        if (!st) return null;
+        var row = (state.settings || []).filter(function (x) { return x.restaurantId === rid; })[0];
+        var patch = {
+          open: st.is_open !== false,
+          accepting: st.accepting !== false,
+          busy: !!st.busy,
+          planImage: st.plan_image || ''
+        };
+        if (row) Object.assign(row, patch);
+        else {
+          row = Object.assign({ id: rid, restaurantId: rid }, patch);
+          (state.settings = state.settings || []).push(row);
+        }
+        persistLocal();
+        return row;
+      }).catch(function () { return null; });
+    },
+
     /* ---- إحصائيات المطعم ---- */
     stats: function (restaurantId) {
       var today = new Date(); today.setHours(0, 0, 0, 0);
