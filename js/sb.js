@@ -263,7 +263,9 @@ window.SB = (function () {
       setTimeout(function () { window.__lammaOauthBusy = false; }, 8000);
 
       var back = location.origin + location.pathname + location.search;
+      // implicit: التوكنز بترجع في العنوان على طول، من غير تبادل كود ولا verifier
       var url = BASE + '/auth/v1/authorize?provider=' + encodeURIComponent(provider) +
+        '&flow_type=implicit' +
         '&redirect_to=' + encodeURIComponent(back);
       location.href = url;
     },
