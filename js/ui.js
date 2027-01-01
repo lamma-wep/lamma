@@ -348,6 +348,7 @@ window.U = (function () {
   function injectBack(nm) {
     removeBack();
     if (ROOTS.indexOf(nm) >= 0) return;
+    if (backTarget(nm) === nm) return;
     var b = document.createElement('button');
     b.className = 'backfab';
     b.type = 'button';
@@ -421,7 +422,13 @@ window.U = (function () {
   function back(fallback) {
     var prev = stack.pop();
     if (prev && prev !== location.hash) { location.hash = prev; return; }
-    location.hash = '#/' + (fallback || 'c/home');
+    var target = '#/' + (fallback || 'c/home');
+    if (target === location.hash) {
+      // مفيش حاجة ورا: نرجّع لصفحة قبلنا في المتصفح بدل ما الزرار يبان ميت
+      try { history.back(); } catch (e) {}
+      return;
+    }
+    location.hash = target;
   }
   function render() {
     var r = parse();
